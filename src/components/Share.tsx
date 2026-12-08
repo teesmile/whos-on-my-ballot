@@ -54,25 +54,29 @@ export function Share({ url, copyUrl = url, label, picture, level = 2, candidate
   )
 }
 
-/** "Share on" and the four apps. The words are for sighted readers; each icon carries its own full name for screen readers. */
+/** "Share on" and the four apps. The words are for sighted readers; each icon carries its own full name for screen readers.
+ *  The icons sit in a group that never splits (owner, 14 Nov 2026: four icons in one row at 320 px): where a wide font leaves
+ *  no room beside the words, all four move under them together. A <span>, not a <div>: the site test reads the row up to its </div>. */
 function AppRow({ picture }: { picture: Picture }) {
   const url = `${SITE_URL}${racePath(picture.race)}`
   const l = appLinks(appMessage(picture.name, picture.date), url)
   return (
     <div className="share-on">
       <span className="share-on-label" aria-hidden="true">Share on</span>
-      <a className="share-app" href={l.whatsapp} target="_blank" rel="noopener" aria-label="Share on WhatsApp" data-app="whatsapp">
-        <span className="wa-glyph glyph-icon glyph-whatsapp" aria-hidden="true" />
-      </a>
-      <a className="share-app" href={l.x} target="_blank" rel="noopener" aria-label="Share on X" data-app="x">
-        <span className="glyph-icon glyph-x" aria-hidden="true" />
-      </a>
-      <a className="share-app" href={l.facebook} target="_blank" rel="noopener" aria-label="Share on Facebook" data-app="facebook">
-        <span className="glyph-icon glyph-facebook" aria-hidden="true" />
-      </a>
-      <button type="button" className="share-app" aria-label="Share on Instagram" data-app="instagram" hidden>
-        <span className="glyph-icon glyph-instagram" aria-hidden="true" />
-      </button>
+      <span className="share-on-apps">
+        <a className="share-app" href={l.whatsapp} target="_blank" rel="noopener" aria-label="Share on WhatsApp" data-app="whatsapp">
+          <span className="wa-glyph glyph-icon glyph-whatsapp" aria-hidden="true" />
+        </a>
+        <a className="share-app" href={l.x} target="_blank" rel="noopener" aria-label="Share on X" data-app="x">
+          <span className="glyph-icon glyph-x" aria-hidden="true" />
+        </a>
+        <a className="share-app" href={l.facebook} target="_blank" rel="noopener" aria-label="Share on Facebook" data-app="facebook">
+          <span className="glyph-icon glyph-facebook" aria-hidden="true" />
+        </a>
+        <button type="button" className="share-app" aria-label="Share on Instagram" data-app="instagram" hidden>
+          <span className="glyph-icon glyph-instagram" aria-hidden="true" />
+        </button>
+      </span>
     </div>
   )
 }

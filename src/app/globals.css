@@ -436,6 +436,7 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
    the exact bytes in src/assets/brand, embedded so they cost no request. */
 .share-on { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; margin-top: 0.7rem; }
 .share-on-label { font-weight: 650; margin-right: 0.4rem; }
+.share-on-apps { display: flex; gap: 0.2rem; } /* the four icons never split: short of room beside the words, they move under them together */
 .share-app { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; cursor: pointer; }
 .share-app:hover, .share-app:active { background: none; border: 0; box-shadow: none; }
 .glyph-icon { display: block; width: 32px; height: 32px; background-position: center; background-size: contain; background-repeat: no-repeat; }
