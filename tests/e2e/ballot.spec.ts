@@ -350,6 +350,23 @@ test.describe('sharing (D-046; owner feedback 11 Nov 2026)', () => {
     await info.attach('share-block-320', { path: info.outputPath('share-block-320.png'), contentType: 'image/png' })
   })
 
+  test('"Share on": with wider words (larger text, or a wide font such as DejaVu Sans, which split the row on GitHub’s runner on 8 Dec 2026), the four icons still share one row at 320 px, on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(`${ABA}#pu-01-01-01-001`)
+    const row = page.getByRole('tabpanel').getByRole('region', { name: /Share this race/ }).locator('.share-on')
+    await row.scrollIntoViewIfNeeded()
+    const icons = row.locator('.share-app')
+    await expect(icons).toHaveCount(4)
+    await expect(row.getByRole('button', { name: 'Share on Instagram', exact: true })).toBeVisible()
+    for (const size of ['1rem', '1.3rem', '1.6rem']) {
+      await row.locator('.share-on-label').evaluate((e, s) => { e.style.fontSize = s }, size)
+      const boxes = await icons.evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })))
+      expect(new Set(boxes.map(b => Math.round(b.y))).size, `${size}: ${JSON.stringify(boxes)}`).toBe(1) // one row
+      for (const b of boxes) expect(b.x >= 0 && b.x + b.w <= 320, `${size}: ${JSON.stringify(b)}`).toBe(true) // on screen
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  })
+
   test('"Share on", on a phone that shares files: each icon opens the menu at once with the square picture, the message and the race page, names the app to pick and copies the caption (owner, 14 and 15 Nov 2026)', async ({ page, context }) => {
     test.setTimeout(120_000) // four pictures, each decoded in the page
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
