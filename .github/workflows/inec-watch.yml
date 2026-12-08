@@ -14,6 +14,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: read  # scripts/once-a-day.sh looks at today's earlier runs of this workflow
 
 concurrency:
   group: inec-watch
@@ -45,20 +46,27 @@ jobs:
 
       # Everything below runs only when INEC changed something (exit 3) or the check itself failed.
       # INEC's site often times out (a 504 on 25 Nov 2026). A failed check is retried by the next run; the owner hears about
-      # it once a day (the 06:17 UTC run), not every 3 hours.
+      # it once a day, not every 3 hours: the day's first such run sends the message and fails, later runs that day only warn
+      # (scripts/once-a-day.sh). It used to be "the 06:17 UTC run", but GitHub starts scheduled runs late or skips them: none
+      # of the runs from 5 to 8 Dec 2026 started in hour 06, so that message never went.
       - name: Tell the owner the watcher failed
         if: steps.watch.outputs.code != '0' && steps.watch.outputs.code != '3'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          printf 'INEC watcher could not finish its check (exit %s); INEC may be down. It tries again in 3 hours. Run: %s\n' "${{ steps.watch.outputs.code }}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > msg.txt
-          if [ "$(date -u +%H)" = "06" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then bash scripts/telegram.sh msg.txt; fi
-          exit 1
+          code="${{ steps.watch.outputs.code }}"
+          if [ "$code" = 75 ]; then what="INEC did not answer, so it tries again in 3 hours"; else what="the watcher itself failed (exit $code), so look at the run"; fi
+          printf 'INEC watcher could not finish its check: %s. Run: %s\n' "$what" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > msg.txt
+          bash scripts/once-a-day.sh msg.txt
 
+      # Restored here and saved after the rebuild whatever happened (the step "Save INEC raw caches"). The single
+      # actions/cache step this replaced saves only when the whole job succeeds, so every crawl INEC interrupted (5 to 8 Dec
+      # 2026, one of them 35 minutes in) was thrown away and the next run started the 2 h crawl from nothing again.
       - name: Restore INEC raw caches (polling-unit crawl, IReV, pages)
         if: steps.watch.outputs.code == '3'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             pipeline/raw/pu
@@ -66,30 +74,51 @@ jobs:
             pipeline/raw/pages
             pipeline/raw/logos
             pipeline/raw/extracted
-          key: inec-raw-v1-${{ github.run_id }}
+          key: inec-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: inec-raw-v1-
 
       - name: Install poppler-utils
         if: steps.watch.outputs.code == '3'
         run: sudo apt-get -q -o Acquire::Retries=3 update && sudo apt-get -q -o Acquire::Retries=3 install -y poppler-utils
 
-      - name: Fetch, rebuild and compare
+      - name: Crawl, fetch, rebuild and compare
         id: rebuild
         if: steps.watch.outputs.code == '3'
         working-directory: pipeline
         run: |
           set +e
           mkdir -p ../.inec-old && cp ../data/generated/races/*.json ../.inec-old/
-          ok=1; why=""
-          uv run ballot-pipeline fetch || { ok=0; why="fetch failed"; }
-          # The polling-unit crawl is cached between runs; only an empty cache needs the slow, polite crawl (about 2 h).
-          if [ "$ok" = 1 ] && [ -z "$(ls -A raw/pu 2>/dev/null)" ]; then uv run ballot-pipeline crawl-pu && uv run ballot-pipeline crawl-irev || { ok=0; why="crawl failed"; }; fi
+          ok=1; why=""; inec_down=0
+          # A step that reads INEC: exit 75 means INEC (or IReV) did not answer, and the next run carries on from here
+          # (inec_down=1). Any other failure is a real problem that waits for the owner, such as `fetch` finding more
+          # documents on a press page than sources.yaml expects.
+          net() { what="$1"; shift; "$@"; rc=$?; [ $rc -eq 0 ] && return; ok=0
+                  if [ $rc -eq 75 ]; then inec_down=1; why="INEC did not answer during $what"; else why="$what failed"; fi; }
+          # The polling-unit crawl (about 2 h from nothing) and the IReV lists are cached between runs, finished or not: a crawl
+          # INEC interrupts carries on from where it stopped on the next run. A crawl is finished once it has written crawl.json.
+          # Both run before `fetch`, which records the finished crawls in sources.json and writes their manifests for `build`.
+          if [ ! -f raw/pu/crawl.json ]; then net "the polling-unit crawl" uv run ballot-pipeline crawl-pu; fi
+          if [ "$ok" = 1 ] && [ ! -f raw/irev/crawl.json ]; then net "the IReV crawl" uv run ballot-pipeline crawl-irev; fi
+          if [ "$ok" = 1 ]; then net "the fetch" uv run ballot-pipeline fetch; fi
           if [ "$ok" = 1 ]; then uv run ballot-pipeline build || { ok=0; why="the rebuild failed"; }; fi
           if [ "$ok" = 1 ]; then uv run ballot-pipeline inec-diff --old ../.inec-old --out ../inec-diff.json || { ok=0; why="the comparison failed"; }; fi
           # A document INEC added that we have never parsed always waits for the owner: it needs reading first.
           if grep -qE "new document|New statutory publication|no longer linked|withdrawn" watch-summary.md; then why="${why:+$why; }INEC published or withdrew a document we don't parse yet"; ok=0; fi
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
           echo "why=$why" >> "$GITHUB_OUTPUT"
+          echo "inec_down=$inec_down" >> "$GITHUB_OUTPUT"
+
+      - name: Save INEC raw caches, finished or not
+        if: always() && steps.watch.outputs.code == '3'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            pipeline/raw/pu
+            pipeline/raw/irev
+            pipeline/raw/pages
+            pipeline/raw/logos
+            pipeline/raw/extracted
+          key: inec-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Re-pin the 16 January data and run every data check
         id: checks
@@ -119,16 +148,25 @@ jobs:
           pnpm install --frozen-lockfile && BUILD_CPUS=2 pnpm build && pnpm test && pnpm test:site && pnpm size
           echo "site=$?" >> "$GITHUB_OUTPUT"
 
+      # INEC going quiet in the middle (action=retry) is not something for the owner to review: no pull request, the next run
+      # carries on, and the owner hears once a day, as when the check itself fails. Every other stop waits for the owner.
+      # `set +e`: under the runner's `bash -e`, a lookup in inec-diff.json that failed at the end of an && list ended this
+      # step with exit 1 whenever the rebuild stopped before writing that file, which made every run from 5 to 8 Dec fail.
       - name: Decide
         id: decide
         if: steps.watch.outputs.code == '3'
         run: |
-          publish=$(python3 -c "import json,sys; print(json.load(open('inec-diff.json'))['publish'])" 2>/dev/null || echo False)
+          set +e
           why="${{ steps.rebuild.outputs.why }}"
-          [ "${{ steps.checks.outputs.data }}" != "0" ] && why="${why:+$why; }a data check failed"
-          [ "${{ steps.site.outputs.site }}" != "0" ] && why="${why:+$why; }a site check failed"
-          [ "$publish" != "True" ] && why="${why:+$why; }$(python3 -c "import json; print('; '.join(json.load(open('inec-diff.json'))['reasons']))" 2>/dev/null)"
-          if [ "${{ steps.rebuild.outputs.ok }}" = "1" ] && [ "$publish" = "True" ] && [ "${{ steps.checks.outputs.data }}" = "0" ] && [ "${{ steps.site.outputs.site }}" = "0" ]; then
+          data="${{ steps.checks.outputs.data }}"; site="${{ steps.site.outputs.site }}"  # empty when those checks did not run
+          [ -n "$data" ] && [ "$data" != "0" ] && why="${why:+$why; }a data check failed"
+          [ -n "$site" ] && [ "$site" != "0" ] && why="${why:+$why; }a site check failed"
+          publish=$(python3 -c "import json; print(json.load(open('inec-diff.json'))['publish'])" 2>/dev/null || echo False)
+          reasons=$(python3 -c "import json; print('; '.join(json.load(open('inec-diff.json'))['reasons']))" 2>/dev/null)
+          [ -n "$reasons" ] && why="${why:+$why; }$reasons"
+          if [ "${{ steps.rebuild.outputs.inec_down }}" = "1" ]; then
+            echo "action=retry" >> "$GITHUB_OUTPUT"
+          elif [ "${{ steps.rebuild.outputs.ok }}" = "1" ] && [ "$publish" = "True" ] && [ "$data" = "0" ] && [ "$site" = "0" ]; then
             echo "action=publish" >> "$GITHUB_OUTPUT"
           else
             echo "action=wait" >> "$GITHUB_OUTPUT"
@@ -178,8 +216,21 @@ jobs:
           url=$(gh pr create --base "$PUBLISH_BRANCH" --head "$branch" --title "INEC update $(date -u +%F): waiting for review" --body-file pr.md)
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
+      - name: Tell the owner INEC stopped answering
+        if: steps.decide.outputs.action == 'retry'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "INEC changed something, but the rebuild could not finish: ${{ steps.decide.outputs.why }}. The next run carries on from where this one stopped. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            head -c 1200 pipeline/watch-summary.md
+          } > msg.txt
+          bash scripts/once-a-day.sh msg.txt
+
       - name: Tell the owner
-        if: always() && steps.watch.outputs.code == '3'
+        if: always() && steps.watch.outputs.code == '3' && steps.decide.outputs.action != 'retry'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
