@@ -15,15 +15,24 @@ from __future__ import annotations
 import html
 import json
 import re
+import time
 import urllib.parse
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .http import InecUnavailable
 from .http import get as _get
 from .paths import PU_RAW_DIR
 
 BASE = "https://cvr.inecnigeria.org"
 LOCATOR_URL = f"{BASE}/pu"
+STATES = 37  # the 36 states and the FCT
+# About 9,600 requests over one to two hours, and INEC's servers drop out for minutes at a time: a 503 ended the crawl of
+# 8 Dec 2026 in Gombe after the client's usual 30 seconds of retries. Each request here keeps trying for about 4 minutes.
+CRAWL_RETRIES = 8
+# INEC sometimes serves the locator page without its state list (every run from 5 to 7 Dec 2026): read it again, then give up.
+LOCATOR_TRIES = 3
+LOCATOR_PAUSE_S = 30
 
 ENDPOINTS = {
     "lgas": ("lgas/1/Search", "data[Search][state_id]"),
@@ -56,23 +65,56 @@ def _cached(kind: str, parent_id: str) -> Path:
     return PU_RAW_DIR / kind / f"{parent_id}.json"
 
 
+def _save(path: Path, body: bytes) -> None:
+    """Write a whole response or nothing: the cache outlives a run that fails or is stopped, and a cut-off file in it would
+    stop every later crawl at the same place."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_bytes(body)
+    part.replace(path)
+
+
 def fetch_children(kind: str, parent_id: str) -> list[tuple[str, str]]:
     path = _cached(kind, parent_id)
     if not path.exists():
         endpoint, param = ENDPOINTS[kind]
         url = f"{BASE}/PublicApi/{endpoint}?" + urllib.parse.urlencode({param: parent_id})
-        body = _get(url)
-        payload = json.loads(body)  # fail loudly on non-JSON rather than cache junk
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(body)
+        body = _get(url, retries=CRAWL_RETRIES)
+        try:
+            payload = json.loads(body)
+        except ValueError:  # an error page sent as a normal answer: INEC is not answering properly
+            raise InecUnavailable(f"INEC answered {url} with {len(body):,} bytes that are not JSON") from None
+        options = parse_options(payload)  # the wrong shape of JSON is a real change: fail loudly, and never cache it
+        _save(path, body)
+        return options
     return parse_options(json.loads(path.read_bytes()))
+
+
+def _locator_page() -> bytes:
+    """INEC's locator page, only once it lists all 37 states; a page without them is never cached."""
+    for attempt in range(1, LOCATOR_TRIES + 1):
+        body = _get(LOCATOR_URL)
+        text = body.decode("utf-8", errors="replace")
+        try:
+            n = len(parse_states(text))
+            problem = None if n == STATES else f"lists {n} states, not {STATES}"
+        except ValueError:
+            problem = "has no state list"
+        if problem is None:
+            return body
+        if attempt < LOCATOR_TRIES:
+            time.sleep(LOCATOR_PAUSE_S * attempt)
+    title = re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I)
+    served = f"{len(body):,} bytes" + (f" titled {html.unescape(title.group(1)).strip()[:80]!r}" if title else "")
+    raise InecUnavailable(f"INEC's locator page {problem} after {LOCATOR_TRIES} tries (it served {served}); INEC may be "
+                          "down, and the next run tries again")
 
 
 def crawl(log=print) -> dict:
     PU_RAW_DIR.mkdir(parents=True, exist_ok=True)
     page = PU_RAW_DIR / "locator.html"
     if not page.exists():
-        page.write_bytes(_get(LOCATOR_URL))
+        _save(page, _locator_page())
     meta_path = PU_RAW_DIR / "crawl.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"started_at": datetime.now(UTC).isoformat()}
 
@@ -91,5 +133,5 @@ def crawl(log=print) -> dict:
         source_url=LOCATOR_URL,
         counts={"states": len(states), "lgas": n_lga, "wards": n_ward, "pus": n_pu},
     )
-    meta_path.write_text(json.dumps(meta, indent=2))
+    _save(meta_path, json.dumps(meta, indent=2).encode())  # written last: its presence means the crawl is complete
     return meta

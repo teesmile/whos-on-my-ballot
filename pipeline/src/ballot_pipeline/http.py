@@ -13,6 +13,11 @@ MIN_INTERVAL_S = 0.5
 _last_request = 0.0
 
 
+class InecUnavailable(Exception):
+    """INEC (or IReV) answered with something other than what it serves when it is up, such as an error page sent as a
+    normal page. Like a timeout or a 5xx after every retry, it means: try again later (`ballot-pipeline` exits 75)."""
+
+
 def get(url: str, retries: int = 5, timeout: int = 120) -> bytes:
     global _last_request
     # Percent-encode any non-ASCII characters (e.g. a typographic apostrophe in a news URL) without touching the rest.

@@ -1,20 +1,76 @@
-"""Daily check for INEC changes. Never publishes: it reports, and the GitHub Action opens an issue (Plan, Phase 1)."""
+"""Check INEC for changes to anything the site depends on. Never publishes: it reports (exit 3) and the GitHub Action
+decides what happens next (D-102)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import re
+import time
 import urllib.parse
 
 import yaml
 
+from .election_day import FILE as ELECTION_DAY_YAML
 from .fetch import DOC_LINK
 from .http import get
+from .parties import parse_parties
 from .paths import GENERATED_DIR, SOURCES_YAML
+from .quotes import page_text, quote_on_page
 
 PRESS_LINK = re.compile(r'href="(/press/[^"#?]+)"')
 ANY_DOC_LINK = re.compile(r'href="(/documents/[^"]+\.pdf)"', re.I)  # some INEC files sit outside /documents/uploads/
+CONFIRM_PAUSE_S = 30  # INEC sometimes serves an incomplete page: a web page's change counts only if a second read shows it too
+
+
+def quotes_by_source() -> dict[str, list[str]]:
+    """Every INEC statement the /election-day/ page quotes, keyed by the source it is quoted from (election-day.yaml)."""
+    data = yaml.safe_load(ELECTION_DAY_YAML.read_text())
+    out: dict[str, set[str]] = {}
+    for e in data["elections"]:
+        out.setdefault(e["source_id"], set()).update(e["quotes"])
+    out.setdefault(data["hours"]["source_id"], set()).update(data["hours"]["quotes"])
+    for s in data["steps"]:
+        out.setdefault(data["steps_source_id"], set()).update(s.get("quotes") or [])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def html_page_changes(source_id: str, url: str, body: bytes, quotes: list[str], parties: list[dict] | None) -> list[str]:
+    """What changed on an INEC web page, judged by what the site takes from it: the statements it quotes (dates, times) and,
+    for /parties, the register of parties. Never the page's bytes: INEC's site rebuilds its markup on every deploy (a build
+    id, script names), which flagged all three web pages as changed on every run from 12 Nov to 8 Dec 2026 although
+    nothing the site shows had changed. PDFs are still compared byte for byte."""
+    changes = []
+    text = page_text(body)
+    for q in quotes:
+        if not quote_on_page(q, text):
+            changes.append(f"{source_id}: INEC's page no longer says {q!r} ({url})")
+    if parties is not None:
+        try:
+            live = {p["acronym"]: p["name"] for p in parse_parties(body.decode("utf-8", errors="replace"))}
+        except ValueError as e:
+            return changes + [f"{source_id}: the party register on INEC's page can no longer be read ({e}) ({url})"]
+        if not live:
+            return changes + [f"{source_id}: INEC's page lists no parties ({url})"]
+        old = {p["acronym"]: p["name"] for p in parties}
+        changes += [f"{source_id}: party added to INEC's register: {a} ({live[a]})" for a in sorted(live.keys() - old.keys())]
+        changes += [f"{source_id}: party removed from INEC's register: {a} ({old[a]})" for a in sorted(old.keys() - live.keys())]
+        changes += [f"{source_id}: party name changed on INEC's register: {a} {old[a]!r} -> {live[a]!r}"
+                    for a in sorted(old.keys() & live.keys()) if old[a] != live[a]]
+    return changes
+
+
+def _web_page_changes(doc: dict, quotes: dict[str, list[str]]) -> list[str]:
+    parties = json.loads((GENERATED_DIR / "parties.json").read_text()) if doc["id"] == "inec-parties" else None
+
+    def read() -> list[str]:
+        return html_page_changes(doc["id"], doc["url"], get(doc["url"]), quotes.get(doc["id"], []), parties)
+
+    changes = read()
+    if changes:
+        time.sleep(CONFIRM_PAUSE_S)
+        changes = read()
+    return changes
 
 
 def watch(summary_path: str | None = "watch-summary.md") -> int:
@@ -53,9 +109,14 @@ def watch(summary_path: str | None = "watch-summary.md") -> int:
         for u in sorted(mine - links):
             changes.append(f"{page_url}: document no longer linked {u}")
 
+    quotes = quotes_by_source()
     for doc in reg["documents"]:
         rec = next((s for s in recorded if s["source_id"] == doc["id"]), None)
-        if rec and hashlib.sha256(get(doc["url"])).hexdigest() != rec["sha256"]:
+        if not rec:
+            continue
+        if doc.get("kind") == "html":
+            changes += _web_page_changes(doc, quotes)
+        elif hashlib.sha256(get(doc["url"])).hexdigest() != rec["sha256"]:
             changes.append(f"{doc['id']}: changed at {doc['url']}")
 
     text = "\n".join(f"- {c}" for c in changes) or "No changes."
