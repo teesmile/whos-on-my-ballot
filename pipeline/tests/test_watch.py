@@ -1,10 +1,12 @@
 import hashlib
 import json
+import urllib.error
 
 import pytest
 import yaml
 
 from ballot_pipeline import watch as w
+from ballot_pipeline.http import InecUnavailable
 
 CAL = "https://www.inecnigeria.org/elections/calendar"
 PARTIES = "https://www.inecnigeria.org/parties"
@@ -87,7 +89,10 @@ def fake_inec(tmp_path, monkeypatch):
     def get(url, *a, **k):
         reads.append(url)
         answer = pages[url]
-        return answer.pop(0) if isinstance(answer, list) else answer
+        answer = answer.pop(0) if isinstance(answer, list) else answer
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
     monkeypatch.setattr(w, "SOURCES_YAML", tmp_path / "sources.yaml")
     monkeypatch.setattr(w, "GENERATED_DIR", tmp_path)
@@ -119,3 +124,74 @@ def test_a_web_page_change_must_be_seen_twice(fake_inec):
     pages[CAL] = [nuxt_page(calendar("January 23, 2027"))] * 2
     assert w.watch(str(tmp / "summary.md")) == 3
     assert "no longer says" in (tmp / "summary.md").read_text()
+
+
+TIMED_OUT = urllib.error.URLError(TimeoutError("timed out"))
+LIBRARY = "https://nigeriareposit.nln.gov.ng/server/api/core/bitstreams/b62fb209/content"
+
+
+def add_document(pages, tmp, doc_id, url, body):
+    """One more registered document, recorded as `body`."""
+    reg = yaml.safe_load((tmp / "sources.yaml").read_text())
+    recorded = json.loads((tmp / "sources.json").read_text())
+    reg["documents"].insert(0, {"id": doc_id, "kind": "reference", "url": url})
+    recorded.append({"source_id": doc_id, "file_url": url, "sha256": hashlib.sha256(body).hexdigest()})
+    (tmp / "sources.yaml").write_text(yaml.safe_dump(reg))
+    (tmp / "sources.json").write_text(json.dumps(recorded))
+    pages[url] = body
+
+
+def test_another_site_that_does_not_answer_does_not_stop_the_check(fake_inec):
+    """19, 20 and 23 Dec 2026: the National Library's copy of the Constitution timed out after INEC had answered everything."""
+    pages, reads, _, tmp = fake_inec
+    add_document(pages, tmp, "constitution-1999", LIBRARY, b"%PDF-1.4 constitution")
+    pages[LIBRARY] = TIMED_OUT
+    assert w.watch(str(tmp / "summary.md")) == 0
+    summary = (tmp / "summary.md").read_text()
+    assert "No changes." in summary and "content on nigeriareposit.nln.gov.ng (timed out)" in summary
+    assert set(pages) == set(reads)  # everything INEC serves was still read
+
+
+def test_a_change_on_another_site_is_still_reported(fake_inec):
+    pages, _, _, tmp = fake_inec
+    add_document(pages, tmp, "constitution-1999", LIBRARY, b"%PDF-1.4 constitution")
+    pages[LIBRARY] = b"%PDF-1.4 constitution, amended"
+    assert w.watch(str(tmp / "summary.md")) == 3
+    assert f"constitution-1999: changed at {LIBRARY}" in (tmp / "summary.md").read_text()
+
+
+def test_one_inec_address_that_does_not_answer_leaves_the_rest_checked(fake_inec):
+    pages, reads, doc_url, tmp = fake_inec
+    pages[doc_url] = urllib.error.HTTPError(doc_url, 504, "Gateway Time-out", None, None)
+    with pytest.raises(InecUnavailable) as e:
+        w.watch(str(tmp / "summary.md"))
+    assert str(e.value) == "notice.pdf (HTTP 504)"
+    assert set(pages) == set(reads)
+    pages[PARTIES] = nuxt_page(cards(("APC", "All Progressives Congress")))  # a change found meanwhile is not lost
+    assert w.watch(str(tmp / "summary.md")) == 3
+    summary = (tmp / "summary.md").read_text()
+    assert "party removed from INEC's register: PDP" in summary and "did not answer for 1 address(es)" in summary
+
+
+def test_the_watcher_stops_when_inec_is_down(fake_inec):
+    pages, reads, doc_url, tmp = fake_inec
+    index, press, *_ = list(pages)
+    pages[index] = TIMED_OUT
+    with pytest.raises(InecUnavailable):
+        w.watch(str(tmp / "summary.md"))
+    assert reads == [index]
+    pages[index] = b"<p>2027</p>"
+    for url in (press, "https://www.inecnigeria.org/documents/uploads/final-list-lagos-governorship.pdf", doc_url):
+        pages[url] = TIMED_OUT
+    reads.clear()
+    with pytest.raises(InecUnavailable) as e:
+        w.watch(str(tmp / "summary.md"))
+    assert len(reads) == 4 and CAL not in reads  # after three addresses in a row, no more are asked
+    assert str(e.value) == "list (timed out), final-list-lagos-governorship.pdf (timed out) and 1 more"
+
+
+def test_a_document_inec_took_down_waits_for_the_owner(fake_inec):
+    pages, _, doc_url, tmp = fake_inec
+    pages[doc_url] = urllib.error.HTTPError(doc_url, 404, "Not Found", None, None)
+    with pytest.raises(urllib.error.HTTPError):
+        w.watch(str(tmp / "summary.md"))

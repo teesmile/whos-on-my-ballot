@@ -6,15 +6,17 @@ name: INEC watch
 #   passes): commit to the branch production is built from and deploy. Anything else: a pull request that waits for the
 #   owner. Either way, a short Telegram message (secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID; never printed).
 # Requests to INEC go through the pipeline's own polite client (an honest User-Agent, rate-limited, cached).
+# GitHub starts scheduled runs late and drops some, so this is triggered every hour, and scripts/watch-due.sh lets one run in
+# about every 3 hours check INEC, or the next one after a check that could not finish. The other runs end there.
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
-  actions: read  # scripts/once-a-day.sh looks at today's earlier runs of this workflow
+  actions: read  # scripts/watch-due.sh and scripts/once-a-day.sh look at earlier runs of this workflow
 
 concurrency:
   group: inec-watch
@@ -34,38 +36,21 @@ jobs:
         with:
           ref: ${{ env.PUBLISH_BRANCH }}
           lfs: false
-      - uses: astral-sh/setup-uv@v5
-
-      - name: Check INEC
-        id: watch
-        working-directory: pipeline
-        run: |
-          set +e
-          uv run ballot-pipeline watch
-          echo "code=$?" >> "$GITHUB_OUTPUT"
-
-      # Everything below runs only when INEC changed something (exit 3) or the check itself failed.
-      # INEC's site often times out (a 504 on 25 Nov 2026). A failed check is retried by the next run; the owner hears about
-      # it once a day, not every 3 hours: the day's first such run sends the message and fails, later runs that day only warn
-      # (scripts/once-a-day.sh). It used to be "the 06:17 UTC run", but GitHub starts scheduled runs late or skips them: none
-      # of the runs from 5 to 8 Dec 2026 started in hour 06, so that message never went.
-      - name: Tell the owner the watcher failed
-        if: steps.watch.outputs.code != '0' && steps.watch.outputs.code != '3'
+      - name: Is a check due?
+        id: due
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          code="${{ steps.watch.outputs.code }}"
-          if [ "$code" = 75 ]; then what="INEC did not answer, so it tries again in 3 hours"; else what="the watcher itself failed (exit $code), so look at the run"; fi
-          printf 'INEC watcher could not finish its check: %s. Run: %s\n' "$what" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > msg.txt
-          bash scripts/once-a-day.sh msg.txt
+        run: bash scripts/watch-due.sh
 
-      # Restored here and saved after the rebuild whatever happened (the step "Save INEC raw caches"). The single
-      # actions/cache step this replaced saves only when the whole job succeeds, so every crawl INEC interrupted (5 to 8 Dec
-      # 2026, one of them 35 minutes in) was thrown away and the next run started the 2 h crawl from nothing again.
-      - name: Restore INEC raw caches (polling-unit crawl, IReV, pages)
-        if: steps.watch.outputs.code == '3'
+      - uses: astral-sh/setup-uv@v5
+        if: steps.due.outputs.due == 'yes'
+
+      # Restored before every check, not only when INEC changed something: GitHub deletes a cache no run has read for 7 days.
+      # Saved after the rebuild whatever happened (the step "Save INEC raw caches"), and after "Keep a rebuild ready". The
+      # single actions/cache step this replaced saves only when the whole job succeeds, so every crawl INEC interrupted (5 to
+      # 8 Dec 2026, one of them 35 minutes in) was thrown away and the next run started the 2 h crawl from nothing again.
+      - name: Restore INEC raw caches (polling-unit crawl, IReV, pages, documents on other sites)
+        if: steps.due.outputs.due == 'yes'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -74,8 +59,66 @@ jobs:
             pipeline/raw/pages
             pipeline/raw/logos
             pipeline/raw/extracted
+            pipeline/raw/docs/constitution-1999.pdf
+            pipeline/raw/docs/inec-constituencies-workbook.xls
           key: inec-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: inec-raw-v1-
+
+      - name: Check INEC
+        id: watch
+        if: steps.due.outputs.due == 'yes'
+        working-directory: pipeline
+        run: |
+          set +e
+          uv run ballot-pipeline watch 2>&1 | tee ../watch.log
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      # Everything below runs only when INEC changed something (exit 3) or the check itself failed, except "Keep a rebuild
+      # ready". INEC's site often times out (a 504 on 25 Nov 2026). A check that fails is tried again by the next run; the owner
+      # hears about it once a day: the day's first such run sends the message and fails, later runs that day only warn
+      # (scripts/once-a-day.sh). It used to be "the 06:17 UTC run", but GitHub starts scheduled runs late or skips them: none
+      # of the runs from 5 to 8 Dec 2026 started in hour 06, so that message never went.
+      - name: Tell the owner the watcher failed
+        if: steps.due.outputs.due == 'yes' && steps.watch.outputs.code != '0' && steps.watch.outputs.code != '3'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code="${{ steps.watch.outputs.code }}"
+          who=$(sed -n 's/^\(.* did not answer (.*)\): exit 75, try again later$/\1/p' watch.log 2>/dev/null | tail -1)
+          if [ "$code" = 75 ]; then what="${who:-INEC did not answer}. The next run, within a few hours, tries again"; else what="the watcher itself failed (exit $code), so look at the run"; fi
+          printf 'INEC watcher could not finish its check: %s. Run: %s\n' "$what" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > msg.txt
+          bash scripts/once-a-day.sh msg.txt
+
+      # While nothing has changed, finish what a rebuild needs: the polling-unit crawl above all, about 2 h from nothing. At
+      # most 100 minutes a run; the next check carries on. A change INEC makes then reaches the site in minutes, not after a
+      # whole crawl that INEC has to answer to the end.
+      - name: Keep a rebuild ready
+        id: ready
+        if: steps.watch.outputs.code == '0'
+        working-directory: pipeline
+        run: |
+          set +e
+          before=$(find raw -type f 2>/dev/null | wc -l)
+          timeout 100m .venv/bin/ballot-pipeline keep-ready; rc=$?
+          [ $rc -ne 0 ] && [ $rc -ne 124 ] && echo "::warning::keep-ready stopped with exit $rc; a rebuild would start this work itself"
+          [ "$(find raw -type f 2>/dev/null | wc -l)" -gt "$before" ] && echo "added=yes" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Save what "Keep a rebuild ready" added
+        if: always() && steps.ready.outputs.added == 'yes'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            pipeline/raw/pu
+            pipeline/raw/irev
+            pipeline/raw/pages
+            pipeline/raw/logos
+            pipeline/raw/extracted
+            pipeline/raw/docs/constitution-1999.pdf
+            pipeline/raw/docs/inec-constituencies-workbook.xls
+          key: inec-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Install poppler-utils
         if: steps.watch.outputs.code == '3'
@@ -89,11 +132,12 @@ jobs:
           set +e
           mkdir -p ../.inec-old && cp ../data/generated/races/*.json ../.inec-old/
           ok=1; why=""; inec_down=0
-          # A step that reads INEC: exit 75 means INEC (or IReV) did not answer, and the next run carries on from here
-          # (inec_down=1). Any other failure is a real problem that waits for the owner, such as `fetch` finding more
-          # documents on a press page than sources.yaml expects.
-          net() { what="$1"; shift; "$@"; rc=$?; [ $rc -eq 0 ] && return; ok=0
-                  if [ $rc -eq 75 ]; then inec_down=1; why="INEC did not answer during $what"; else why="$what failed"; fi; }
+          # A step that reads INEC: exit 75 means INEC (or IReV, or a site a rebuild needs) did not answer, and the next run
+          # carries on from here (inec_down=1). Any other failure is a real problem that waits for the owner, such as `fetch`
+          # finding more documents on a press page than sources.yaml expects.
+          net() { what="$1"; shift; "$@" 2>&1 | tee ../step.log; rc=${PIPESTATUS[0]}; [ $rc -eq 0 ] && return; ok=0
+                  who=$(sed -n 's/^\(.*\) did not answer (.*): exit 75, try again later$/\1/p' ../step.log | tail -1)
+                  if [ $rc -eq 75 ]; then inec_down=1; why="${who:-INEC} did not answer during $what"; else why="$what failed"; fi; }
           # The polling-unit crawl (about 2 h from nothing) and the IReV lists are cached between runs, finished or not: a crawl
           # INEC interrupts carries on from where it stopped on the next run. A crawl is finished once it has written crawl.json.
           # Both run before `fetch`, which records the finished crawls in sources.json and writes their manifests for `build`.
@@ -118,6 +162,8 @@ jobs:
             pipeline/raw/pages
             pipeline/raw/logos
             pipeline/raw/extracted
+            pipeline/raw/docs/constitution-1999.pdf
+            pipeline/raw/docs/inec-constituencies-workbook.xls
           key: inec-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Re-pin the 16 January data and run every data check

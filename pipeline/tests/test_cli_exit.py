@@ -4,7 +4,7 @@ import urllib.error
 import pytest
 
 from ballot_pipeline import cli, crawl_pu, fetch
-from ballot_pipeline.http import InecUnavailable
+from ballot_pipeline.http import InecUnavailable, OutsideUnavailable, on_inec
 
 
 def fails_with(monkeypatch, exc):
@@ -38,3 +38,21 @@ def test_a_real_problem_still_fails_for_the_owner(monkeypatch):
     fails_with(monkeypatch, ValueError("unexpected locator payload shape: {}"))
     with pytest.raises(ValueError):
         cli.main(["crawl-pu"])
+
+
+def test_the_last_line_names_who_did_not_answer(monkeypatch, capsys):
+    """The Action puts this line in the owner's message."""
+    fails_with(monkeypatch, OutsideUnavailable("web.archive.org", "inec-constituencies-workbook: timed out"))
+    assert cli.main(["fetch"]) == 75
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "web.archive.org did not answer (inec-constituencies-workbook: timed out): exit 75, try again later")
+    fails_with(monkeypatch, urllib.error.URLError(TimeoutError("timed out")))
+    cli.main(["fetch"])
+    assert capsys.readouterr().err.splitlines()[-1].startswith("INEC did not answer (")
+
+
+def test_on_inec():
+    assert on_inec("https://www.inecnigeria.org/parties") and on_inec("https://cvr.inecnigeria.org/pu")
+    assert on_inec("https://inecnigeria.org/x.xls")
+    assert not on_inec("https://web.archive.org/web/2026/https://inecnigeria.org/x.xls")
+    assert not on_inec("https://inecnigeria.org.example.com/x")
