@@ -10,12 +10,13 @@ from datetime import UTC, datetime
 
 import yaml
 
-from .http import get
+from .http import OutsideUnavailable, get, no_answer, on_inec, reason
 from .paths import GENERATED_DIR, PU_RAW_DIR, RAW_DIR, SOURCES_YAML
 from .states import state_from_slug
 
 DOC_LINK = re.compile(r'href="(/documents/uploads/[^"]+\.pdf)"')
 FILE_NAME = re.compile(r"final-?list-(?P<state>[a-z-]+?)-(?:senatorial-districts?|house-of-representatives|governorship)\.pdf$")
+SUFFIXES = {"workbook": ".xls", "html": ".html"}  # by a document's kind; anything else is a PDF
 
 
 def _sha256(b: bytes) -> str:
@@ -49,8 +50,38 @@ def _record(source_id: str, *, title: str, url: str, body: bytes, suffix: str, *
     return rec
 
 
+def recorded_sources() -> dict[str, dict]:
+    """data/generated/sources.json as last committed, by source id."""
+    path = GENERATED_DIR / "sources.json"
+    return {s["source_id"]: s for s in json.loads(path.read_text())} if path.exists() else {}
+
+
+def copy_on_record(rec: dict | None) -> bytes | None:
+    """The raw file this machine already has for a recorded document, if it is still the recorded one."""
+    path = RAW_DIR / rec["local_file"] if rec and "local_file" in rec else None
+    body = path.read_bytes() if path and path.exists() else None
+    return body if body is not None and _sha256(body) == rec["sha256"] else None
+
+
+def _outside(doc: dict, rec: dict | None, log) -> bytes | None:
+    """A document kept on another site: the National Library's 1999 Constitution, and the Internet Archive's copy of INEC's
+    constituency workbook. INEC changes neither, so a site that does not answer must not hold up an INEC update (it did not
+    on 3 of 14 checks from 19 to 23 Dec 2026). None means: keep the record and the copy we have."""
+    try:
+        return get(doc["url"], retries=3, timeout=60)
+    except Exception as e:
+        if not no_answer(e):
+            raise
+        site = urllib.parse.urlsplit(doc["url"]).hostname
+        if copy_on_record(rec) is None:
+            raise OutsideUnavailable(site, f"{doc['id']}: {reason(e)}") from e
+        log(f"kept {doc['id']} as recorded on {rec['retrieved_at'][:10]}: {site} did not answer ({reason(e)})")
+        return None
+
+
 def fetch_all(log=print) -> list[dict]:
     reg = yaml.safe_load(SOURCES_YAML.read_text())
+    on_record = recorded_sources()
     records: list[dict] = []
 
     for page in reg["press_pages"]:
@@ -78,8 +109,11 @@ def fetch_all(log=print) -> list[dict]:
             log(f"fetched {source_id}")
 
     for doc in reg["documents"]:
-        body = get(doc["url"])
-        suffix = {"workbook": ".xls", "html": ".html"}.get(doc.get("kind"), ".pdf")
+        body = get(doc["url"]) if on_inec(doc["url"]) else _outside(doc, on_record.get(doc["id"]), log)
+        if body is None:
+            records.append(on_record[doc["id"]])
+            continue
+        suffix = SUFFIXES.get(doc.get("kind"), ".pdf")
         extra = {k: doc[k] for k in ("race", "election", "use_states", "kind", "archive_url", "page_url", "sn_per_state") if k in doc}
         rec = _record(doc["id"], title=doc["title"], url=doc.get("cite_url", doc["url"]), body=body, suffix=suffix,
                       fetched_from=doc["url"], **extra)

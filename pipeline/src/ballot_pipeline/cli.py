@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import argparse
-import http.client
 import sys
 import traceback
-import urllib.error
 
-from .http import InecUnavailable
+from .http import no_answer
 
-# Exit status when INEC (or IReV) did not answer: a timeout, a dropped connection, a 5xx after every retry, or an error page
-# sent as a normal page. The GitHub Action tries again on its next run (sysexits.h EX_TEMPFAIL). Anything else exits 1 and
-# waits for the owner: for example `fetch` stopping because INEC now lists more documents than sources.yaml expects.
+# Exit status when INEC (or IReV, or another site a rebuild needs) did not answer: a timeout, a dropped connection, a 5xx
+# after every retry, or an error page sent as a normal page. The GitHub Action tries again on its next run (sysexits.h
+# EX_TEMPFAIL). Anything else exits 1 and waits for the owner: for example `fetch` stopping because INEC now lists more
+# documents than sources.yaml expects.
 INEC_DID_NOT_ANSWER = 75
 
 
@@ -29,23 +28,24 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("photos", help="download the candidate photos listed in data/overrides/photos.yaml and check their hashes (network)")
     sub.add_parser("assets", help="build the logo sprite and photo crops from stored originals (offline)")
     sub.add_parser("watch", help="re-read INEC's pages; exit 3 if anything the site uses changed, 75 if INEC did not answer")
+    sub.add_parser("keep-ready", help="finish the crawls and copies a rebuild needs before INEC changes anything (polite, resumable; network)")
     d = sub.add_parser("inec-diff", help="compare a previous copy of data/generated/races with the current one; write the summary and decision (offline)")
     d.add_argument("--old", required=True, help="folder holding the previous jan-2027.json and feb-2027.json")
     d.add_argument("--out", default="inec-diff.json", help="where to write {publish, reasons, summary}")
     args = parser.parse_args(argv)
     try:
         return _run(args)
-    except urllib.error.HTTPError as e:
-        if e.code < 500:
+    except Exception as e:
+        if not no_answer(e):
             raise
-        return _did_not_answer(e)
-    except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, InecUnavailable) as e:
         return _did_not_answer(e)
 
 
 def _did_not_answer(e: BaseException) -> int:
     traceback.print_exc()
-    print(f"INEC did not answer ({e}): exit {INEC_DID_NOT_ANSWER}, try again later", file=sys.stderr)
+    # The Action puts this line in the owner's message, so it names the site: on 19, 20 and 23 Dec 2026 the owner was told
+    # INEC had not answered, when it was the National Library's site.
+    print(f"{getattr(e, 'site', 'INEC')} did not answer ({e}): exit {INEC_DID_NOT_ANSWER}, try again later", file=sys.stderr)
     return INEC_DID_NOT_ANSWER
 
 
@@ -130,6 +130,10 @@ def _run(args: argparse.Namespace) -> int:
         from .watch import watch
 
         return watch()
+    elif args.cmd == "keep-ready":
+        from .ready import keep_ready
+
+        keep_ready()
     return 0
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import time
 import urllib.error
 import urllib.parse
@@ -16,6 +17,37 @@ _last_request = 0.0
 class InecUnavailable(Exception):
     """INEC (or IReV) answered with something other than what it serves when it is up, such as an error page sent as a
     normal page. Like a timeout or a 5xx after every retry, it means: try again later (`ballot-pipeline` exits 75)."""
+
+    site = "INEC"
+
+
+class OutsideUnavailable(InecUnavailable):
+    """A site other than INEC that a rebuild needs did not answer: the National Library or the Internet Archive."""
+
+    def __init__(self, site: str, why: str) -> None:
+        super().__init__(why)
+        self.site = site
+
+
+def on_inec(url: str) -> bool:
+    """Whether INEC serves this address: inecnigeria.org or one of its subdomains, such as the polling-unit locator."""
+    host = urllib.parse.urlsplit(url).hostname or ""
+    return host == "inecnigeria.org" or host.endswith(".inecnigeria.org")
+
+
+def no_answer(e: BaseException) -> bool:
+    """Whether an error from `get` means the site did not answer: a timeout, a dropped connection, a 5xx after every retry,
+    or an error page sent as a normal one. A 404 is an answer: the document is gone."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code >= 500
+    return isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, InecUnavailable))
+
+
+def reason(e: BaseException) -> str:
+    """The error in a few words, for a message: "timed out", "HTTP 503"."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    return str(getattr(e, "reason", None) or e) or type(e).__name__
 
 
 def get(url: str, retries: int = 5, timeout: int = 120) -> bytes:
