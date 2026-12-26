@@ -36,6 +36,9 @@ let raceId = ''
 let who: Who | null = null
 let picture: Blob | null = null
 let loading = 0
+let picks = 0
+/** Set while the latest photo is being opened: a big one can take a slow phone a few seconds. */
+let opening: Promise<void> | undefined
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
   const e = document.createElement(tag)
@@ -174,14 +177,14 @@ async function shrink(file: File): Promise<{ canvas: HTMLCanvasElement, blob: Bl
   return { canvas, blob, small: Math.min(src.width, src.height) < SMALL }
 }
 
-fileBox.addEventListener('change', async () => {
-  const file = fileBox.files?.[0]
-  if (!file) return
+async function openPhoto(file: File) {
+  const turn = ++picks
   picture = null
   status.textContent = ''
   fileNote.textContent = 'Opening the photo...'
   try {
     const { canvas, blob, small } = await shrink(file)
+    if (turn !== picks) return // another photo was chosen while this one was opening
     picture = blob
     canvas.setAttribute('role', 'img')
     canvas.setAttribute('aria-label', 'The photo you chose')
@@ -191,10 +194,17 @@ fileBox.addEventListener('change', async () => {
     fileNote.textContent = small ? 'This picture is small, so the face may look blurred. Send a bigger one if you have it.' : ''
   }
   catch {
+    if (turn !== picks) return
     preview.hidden = true
     fileButton(false)
     fileNote.textContent = 'This phone or computer can’t open that file as a picture. Take a screenshot of it and choose the screenshot.'
   }
+  opening = undefined
+}
+
+fileBox.addEventListener('change', () => {
+  const file = fileBox.files?.[0]
+  if (file) opening = openPhoto(file)
 })
 
 // ---------------------------------------------------------------- sending
@@ -210,40 +220,48 @@ function stop(text: string, at: HTMLElement) {
   at.focus()
 }
 
+function sending(on: boolean) {
+  send.disabled = on
+  send.textContent = on ? 'Sending...' : 'Send the photo'
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
   if (send.disabled) return
-  if (!who) return stop(state.value ? 'Pick the candidate first: type the name and tap it.' : 'Pick the candidate first: choose the state, then type the name.', state.value ? nameBox : state)
+  const p = who
+  if (!p) return stop(state.value ? 'Pick the candidate first: type the name and tap it.' : 'Pick the candidate first: choose the state, then type the name.', state.value ? nameBox : state)
+  // Send was pressed while the photo is still opening: it goes as soon as it's ready.
+  sending(true)
+  while (opening) await opening
+  sending(false)
   if (!picture) return stop('Add the photo first.', fileBox)
   const email = $<HTMLInputElement>('email')
   if (email.value.trim() && !email.checkValidity()) return stop('Check your email address, or leave it empty.', email)
   const body = new FormData()
-  body.set('id', who.id)
-  body.set('name', who.name)
-  body.set('party', who.party)
-  body.set('race', who.race)
-  body.set('has', who.has ? '1' : '')
+  body.set('id', p.id)
+  body.set('name', p.name)
+  body.set('party', p.party)
+  body.set('race', p.race)
+  body.set('has', p.has ? '1' : '')
   body.set('link', $<HTMLInputElement>('link').value)
   body.set('email', email.value)
   body.set('website', $<HTMLInputElement>('trap').value)
   body.set('photo', picture, 'photo.jpg')
-  send.disabled = true
-  send.textContent = 'Sending...'
+  sending(true)
   status.textContent = ''
   const wait = new AbortController()
   const timer = setTimeout(() => wait.abort(), 90_000)
   try {
     const r = await fetch(PHOTO_API, { method: 'POST', body, credentials: 'same-origin', signal: wait.signal })
     if (!r.ok) status.textContent = PROBLEM[r.status] ?? 'It didn’t send. Press send again, or email the photo to the address below.'
-    else done(who)
+    else done(p)
   }
   catch {
     status.textContent = 'It didn’t send. Check your connection and press send again.'
   }
   finally {
     clearTimeout(timer)
-    send.disabled = false
-    send.textContent = 'Send the photo'
+    sending(false)
   }
 })
 
@@ -259,6 +277,8 @@ function done(p: Who) {
 }
 
 $('again').addEventListener('click', () => {
+  picks++
+  opening = undefined
   picture = null
   form.reset()
   preview.replaceChildren()

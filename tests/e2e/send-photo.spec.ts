@@ -114,6 +114,32 @@ test('a blank form can’t be sent, and each message says what is missing', asyn
   expect(got).toHaveLength(0)
 })
 
+test('send pressed while the photo is still opening: it goes as soon as it’s ready, and the last photo chosen is the one sent', async ({ page }) => {
+  // A slow phone: the first photo takes two seconds to open, the second half a second.
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode
+    let slow = 2000
+    HTMLImageElement.prototype.decode = async function () {
+      const ms = slow
+      slow = 500
+      await new Promise(r => setTimeout(r, ms))
+      return decode.call(this)
+    }
+  })
+  const got = await inbox(page)
+  await page.goto('/send-photo/#19/feb-2027-sha-kano-gwale-ndc')
+  await expect(page.getByText('ABDULHADI DALHATU AYUBA')).toBeVisible()
+  await pickPhoto(page, await phonePhoto())
+  await expect(page.getByText('Opening the photo...')).toBeVisible()
+  await pickPhoto(page, await sharp({ create: { width: 900, height: 900, channels: 3, background: '#aa3311' } }).jpeg().toBuffer())
+  await page.getByRole('button', { name: 'Send the photo' }).click()
+  await expect(page.getByRole('button', { name: 'Sending...' })).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'We’ve got it. Thank you.' })).toBeVisible()
+  expect(got).toHaveLength(1)
+  const { width, height } = await sharp(got[0].photo as Buffer).metadata()
+  expect([width, height]).toEqual([900, 900])
+})
+
 test('a name INEC doesn’t list can still be sent as typed', async ({ page }) => {
   const got = await inbox(page)
   await page.goto('/send-photo/#19')

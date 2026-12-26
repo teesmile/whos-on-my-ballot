@@ -36,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Who’s on my ballot?
             </a>
             <nav aria-label="Site" className="site-nav-list">
+              <a href="/" className="site-nav site-nav-home"><span>Home</span></a>
               <a href="/election-day/" className="site-nav"><span>Election day</span></a>
               <a href="/results/" className="site-nav"><span>Results</span></a>
               <a href="/about/" className="site-nav"><span>About</span></a>
