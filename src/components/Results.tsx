@@ -1,91 +1,165 @@
-import { groupOf, type Race, sheetFor } from '@/lib/data'
-import { ELECTION_DAY, noCandidateText } from '@/lib/share'
+import { slug } from '@/lib/core'
+import { electionDay, groupOf, type Race, sheetFor, source, states } from '@/lib/data'
+import { formatDay, formatTime } from '@/lib/election'
+import { ELECTION_DAY, ELECTION_ISO, NO_CANDIDATE } from '@/lib/share'
+import { candidatePath } from '@/lib/site'
+import { MAP_BOX, STATE_SHAPES, STATE_SHAPES_LARGE } from '@/lib/state-shapes'
 
 import { CardPhoto, PartyLogo } from './Candidate'
 import { REST_LABEL } from './RaceSection'
 
 /**
- * Results pages before any figure exists (owner feedback, 11 Nov 2026). Nothing here is a number: every row is the
- * candidate in the ballot page's order, with empty space where votes, share and a bar will go. No party colours, and
- * nothing is shaded by who is ahead. When figures come, each will carry its source, its time and its status.
+ * The results pages (owner, 25 Dec 2026). The place that votes is the picture: a board in the countdown's deep green with
+ * Nigeria on it, or the state itself on a governorship page, and it fills in as each result comes. Until there is a figure
+ * the board says how long is left, and under it are the people on the ballot and what the Constitution asks of a winner.
+ * No figure is shown before there is a real one. A shape is either waiting or in: never a party's colour, never shaded by
+ * who is ahead.
  */
-export function waitingLine(r: Race) {
-  return `Results will appear here from ${ELECTION_DAY[r.election]}.`
+export function ResultsBoard({ id, title, titled = false, r, places, waiting, map, children }: { id: string, title: string, titled?: boolean, r: Pick<Race, 'election'>, places: string, waiting: string, map: React.ReactNode, children?: React.ReactNode }) {
+  const { hours } = electionDay()
+  const date = ELECTION_ISO[r.election]
+  const [weekday, ...day] = formatDay(date).split(' ')
+  return (
+    <section className="board" aria-labelledby={`${id}-title`} data-board={JSON.stringify({ date, open: hours.open, close: hours.close, places })}>
+      <div className="board-what">
+        {/* Seen only when nothing above the board already says it: a tab, or the page's own heading. */}
+        <h2 id={`${id}-title`} className={titled ? 'visually-hidden' : 'board-title'}>{title}</h2>
+        <p className="board-day">
+          {weekday}
+          {' '}
+          <span>{day.join(' ')}</span>
+        </p>
+        <p className="board-hours">{`Polls open ${formatTime(hours.open)} to ${formatTime(hours.close)}`}</p>
+      </div>
+      {/* Filled in by the page script; without it the date says when. */}
+      <p className="board-left" data-left hidden>
+        <strong />
+        <span />
+      </p>
+      <div className="board-map">{map}</div>
+      <div className="board-foot">
+        <p className="board-wait" data-waiting>{waiting}</p>
+        {children}
+      </div>
+    </section>
+  )
 }
 
-export function ResultsTable({ r, label }: { r: Race, label: string }) {
+/** Every state and the FCT. With `links`, a state that has a page opens it; the same links are in the list under the board. */
+export function StatesMap({ label, links }: { label: string, links?: Record<string, string> }) {
+  const a11y = links ? { 'aria-hidden': true } : { 'role': 'img', 'aria-label': label }
+  return (
+    <svg className="map" viewBox={`0 0 ${MAP_BOX[0]} ${MAP_BOX[1]}`} focusable="false" {...a11y}>
+      {states().map((s) => {
+        const shape = <path key={s.code} d={STATE_SHAPES[s.code]} data-state={s.code}><title>{s.name}</title></path>
+        return links?.[s.code] ? <a key={s.code} href={links[s.code]} tabIndex={-1}>{shape}</a> : shape
+      })}
+    </svg>
+  )
+}
+
+/** One state's own shape, as large as its box allows. */
+export function StateShape({ code, name }: { code: string, name: string }) {
+  const d = STATE_SHAPES_LARGE[code]
+  let x = 0
+  let y = 0
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const part of d.matchAll(/([Ml])([^Mlz]+)/g)) {
+    const n = [...part[2].matchAll(/-?\d+/g)].map(Number)
+    for (let i = 0; i < n.length; i += 2) {
+      x = part[1] === 'M' ? n[i] : x + n[i]
+      y = part[1] === 'M' ? n[i + 1] : y + n[i + 1]
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = Math.max(bottom, y)
+    }
+  }
+  return (
+    <svg className="map map-one" viewBox={`${left} ${top} ${right - left} ${bottom - top}`} focusable="false" role="img" aria-label={`The shape of ${name}`}>
+      <path d={d} data-state={code} />
+    </svg>
+  )
+}
+
+/** Picks a state on the map and says what it votes for. The map's own shapes do the same when tapped. */
+export function StatePicker({ govs }: { govs: Race[] }) {
+  const gov = new Map(govs.map(g => [g.state ?? '', `/results/governor/${slug(g.state ?? '')}/`]))
+  return (
+    <div className="board-pick js-only" data-board-pick>
+      <label htmlFor="your-state">Your state</label>
+      <select id="your-state" defaultValue="">
+        <option value="" disabled>Choose your state</option>
+        {states().map(s => <option key={s.code} value={s.code} data-gov={gov.get(s.name) ?? ''}>{s.name}</option>)}
+      </select>
+      <div role="status" className="board-said" data-said />
+      <p className="board-go" hidden><a className="btn btn-light" href="/results/">Governorship page</a></p>
+    </div>
+  )
+}
+
+/** Everyone on the ballot, in the ballot page's order and two groups: the same size, the same fields, for every party. */
+export function LineUp({ r }: { r: Race }) {
   const fg = groupOf(r)
   const groups = [[fg.label, r.candidates.filter(c => c.display_group === 'first')], [REST_LABEL, r.candidates.filter(c => c.display_group === 'rest')]] as const
   return (
-    <table className="results-table">
-      <caption className="visually-hidden">{label}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Candidate</th>
-          <th scope="col" className="num">Votes</th>
-          <th scope="col" className="num">Share</th>
-        </tr>
-      </thead>
+    <>
       {groups.map(([g, list]) => list.length > 0 && (
-        <tbody key={g}>
-          <tr className="rt-group"><th scope="rowgroup" colSpan={3}>{g}</th></tr>
-          {list.map(c => (
-            <tr key={c.id} data-candidate-id={c.id}>
-              <th scope="row" className="rt-cand">
-                <span className="rt-pics">
-                  <PartyLogo party={c.party} size={40} sheet={sheetFor(r)} />
-                  <CardPhoto c={c} size={40} />
-                </span>
-                <span className="rt-who">
-                  <span className="rt-name">{c.candidate.name || noCandidateText(c)}</span>
-                  <span className="rt-party">{`${c.party}: ${c.party_name ?? ''}`}</span>
-                  <span className="rt-bar" aria-hidden="true"><span /></span>
-                </span>
-              </th>
-              <td className="num"><span className="pending">Awaiting</span></td>
-              <td className="num"><span className="pending">Awaiting</span></td>
-            </tr>
-          ))}
-        </tbody>
+        <div key={g} className="lineup-group">
+          <h3>{g}</h3>
+          <ul className="lineup">
+            {list.map(c => (
+              <li key={c.id} data-candidate-id={c.id}>
+                <a href={candidatePath(c.id)}>
+                  <span className="lu-pics">
+                    <CardPhoto c={c} size={76} />
+                    <PartyLogo party={c.party} size={34} sheet={sheetFor(r)} />
+                  </span>
+                  <span className={/[^\s-]{12}/.test(c.candidate.name) ? 'lu-name lu-long' : 'lu-name'}>{c.candidate.name || NO_CANDIDATE}</span>
+                  <span className="lu-party" aria-hidden="true">{c.party}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
-    </table>
+    </>
   )
 }
 
-/** Where each state sits in the grid map: a simplified layout of Nigeria, north at the top. [column, row] */
-export const STATE_GRID: Record<string, [number, number, string]> = {
-  'SOKOTO': [1, 0, 'SO'], 'KATSINA': [2, 0, 'KT'], 'KANO': [3, 0, 'KN'], 'JIGAWA': [4, 0, 'JI'], 'YOBE': [5, 0, 'YO'], 'BORNO': [6, 0, 'BO'],
-  'KEBBI': [0, 1, 'KE'], 'ZAMFARA': [1, 1, 'ZA'], 'KADUNA': [2, 1, 'KD'], 'BAUCHI': [3, 1, 'BA'], 'GOMBE': [4, 1, 'GO'], 'ADAMAWA': [5, 1, 'AD'],
-  'KWARA': [0, 2, 'KW'], 'NIGER': [1, 2, 'NI'], 'FCT': [2, 2, 'FC'], 'NASARAWA': [3, 2, 'NA'], 'PLATEAU': [4, 2, 'PL'], 'TARABA': [5, 2, 'TA'],
-  'OYO': [0, 3, 'OY'], 'OSUN': [1, 3, 'OS'], 'KOGI': [2, 3, 'KO'], 'BENUE': [3, 3, 'BE'],
-  'OGUN': [0, 4, 'OG'], 'EKITI': [1, 4, 'EK'], 'EDO': [2, 4, 'ED'], 'ENUGU': [3, 4, 'EN'], 'EBONYI': [4, 4, 'EB'], 'CROSS RIVER': [5, 4, 'CR'],
-  'LAGOS': [0, 5, 'LA'], 'ONDO': [1, 5, 'ON'], 'DELTA': [2, 5, 'DE'], 'ANAMBRA': [3, 5, 'AN'], 'ABIA': [4, 5, 'AB'], 'AKWA IBOM': [5, 5, 'AK'],
-  'BAYELSA': [2, 6, 'BY'], 'IMO': [3, 6, 'IM'], 'RIVERS': [4, 6, 'RI'],
-}
-
-/** Every state as a tile: reported or awaiting, nothing else. Nothing yet has reported. */
-export function StateMap({ names }: { names: { code: string, name: string }[] }) {
+/** The Constitution's two tests for a winner, in its own terms and order. */
+export function WinnerRule({ id, where, section }: { id: string, where: string, section: string }) {
+  const s = source('constitution-1999')
   return (
-    <ul className="state-map" aria-label="States: reported or awaiting">
-      {names.map((s) => {
-        const key = s.name.toUpperCase() === 'FEDERAL CAPITAL TERRITORY' ? 'FCT' : s.name.toUpperCase()
-        const [col, row, abbr] = STATE_GRID[key]
-        return (
-          <li key={s.code} className={`sm-c${col} sm-r${row}`} data-state={s.code} data-status="awaiting">
-            <span aria-hidden="true">{abbr}</span>
-            <span className="visually-hidden">{`${s.name}: awaiting`}</span>
-          </li>
-        )
-      })}
-    </ul>
+    <section className="panel rule" aria-labelledby={`${id}-rule`}>
+      <h2 id={`${id}-rule`}>How a winner is declared</h2>
+      <p>A candidate needs both.</p>
+      <ul className="rule-both">
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <path className="on" d="M4 6h40v10H4z" />
+            <path d="M4 20h26v9H4zM4 33h16v9H4z" />
+          </svg>
+          <span>The highest number of votes</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <circle cx="24" cy="24" r="20" />
+            <path className="on" d="M24 24V4a20 20 0 0 1 20 20z" />
+          </svg>
+          <span>{`At least a quarter of the votes in two-thirds of ${where}`}</span>
+        </li>
+      </ul>
+      <p className="cite" data-source="constitution-1999">
+        <a href={s.page_url ?? s.file_url} target="_blank" rel="noopener noreferrer">
+          {`1999 Constitution, ${section}`}
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      </p>
+    </section>
   )
 }
 
-export function MapKey() {
-  return (
-    <ul className="map-key" aria-label="Key">
-      <li><span className="key-box reported" aria-hidden="true">✓</span> Reported</li>
-      <li><span className="key-box" aria-hidden="true" /> Awaiting</li>
-    </ul>
-  )
-}
+export const countStarts = (r: Pick<Race, 'election'>) => `Results will appear here from ${ELECTION_DAY[r.election]}.`
+/** The promise on every results page: no figure without these (owner, 11 Nov 2026). */
+export const EVERY_FIGURE = 'Every figure will show its source, its time and whether INEC has declared it.'

@@ -330,26 +330,44 @@ describe('every page', () => {
   })
 })
 
-describe('results (waiting state, 11 Nov 2026)', () => {
+describe('results before there are any (owner, 25 Dec 2026)', () => {
   const page = html('results')
-  it('is in the header, says when results appear, and shows no figures', () => {
-    expect(page).toContain('Results will appear here from 16 January 2027.')
-    expect(page).toContain('States reported:')
-    expect(page).toContain('<strong>0 of 37</strong>')
-    // no votes or shares: every cell waits
-    expect(page).not.toMatch(/<td class="num">[^<]*\d/)
-    expect(page).not.toMatch(/live count/i)
+  const govs = febRaces().filter(x => x.office === 'governor')
+  const lineUp = (p: string) => [...p.matchAll(/<li data-candidate-id="([^"]+)"/g)].map(m => m[1])
+  it('says when results appear and what every figure will carry, and shows no figure', () => {
+    expect(page).toContain('Results for President will appear here from 16 January 2027, and for Governor from 6 February 2027.')
+    expect(page).toContain('Every figure will show its source, its time and whether INEC has declared it.')
+    expect(page).not.toMatch(/live count|\bvotes?:? \d|\d%/i)
   })
-  it('lists the presidential candidates in the ballot page’s order', () => {
+  it('draws every state and the FCT on both maps, all alike: none is in, none has a colour of its own', () => {
+    const maps = [...page.matchAll(/<svg class="map"[\s\S]*?<\/svg>/g)].map(m => m[0])
+    expect(maps).toHaveLength(2)
+    for (const m of maps) expect([...m.matchAll(/<path d="M[^"]+" data-state="(\d\d)">/g)].map(x => x[1]).sort()).toEqual(states().map(s => s.code).sort())
+    expect(maps.join('')).not.toMatch(/data-in|fill=|class="picked"/)
+  })
+  it('the states that choose a governor open their own page from the map and from the list, and no other state does', () => {
+    const want = govs.map(r => `/results/governor/${slug(r.state ?? '')}/`).sort()
+    const map = [...page.matchAll(/<svg class="map"[\s\S]*?<\/svg>/g)][1][0]
+    expect([...map.matchAll(/<a href="([^"]+)" tabindex="-1">/g)].map(m => m[1]).sort()).toEqual(want)
+    const list = page.slice(page.indexOf('id="governor-states"'))
+    expect([...list.matchAll(/<li><a href="(\/results\/governor\/[^"]+)">/g)].map(m => m[1]).sort()).toEqual(want)
+  })
+  it('lists the presidential candidates in the ballot page’s order, each with a face or the placeholder, and the party’s logo', () => {
     const pres = races().find(r => r.office === 'president')!
-    const ids = [...page.matchAll(/<tr data-candidate-id="([^"]+)"/g)].map(m => m[1])
-    expect(ids).toEqual(pres.candidates.map(c => c.id))
+    expect(lineUp(page)).toEqual(pres.candidates.map(c => c.id))
+    expect([...page.matchAll(/<span class="lu-pics">(?:<svg class="photo"|<img class="photo"|<span class="photo ph")[\s\S]*?<svg class="logo"/g)]).toHaveLength(pres.candidates.length)
   })
-  it('has a page for every governorship race, in its waiting state', () => {
-    for (const r of febRaces().filter(x => x.office === 'governor')) {
+  it('gives the Constitution’s two tests for a winner, with the section', () => {
+    expect(page).toContain('At least a quarter of the votes in two-thirds of the states and the FCT')
+    expect(page).toContain('1999 Constitution, section 134(2)')
+    expect(page).toContain('1999 Constitution, section 179(2)')
+  })
+  it('has a page for every governorship race, with the state’s own shape', () => {
+    for (const r of govs) {
       const p = html(`results/governor/${slug(r.state ?? '')}`)
       expect(p, r.id).toContain('Results will appear here from 6 February 2027.')
-      expect([...p.matchAll(/<tr data-candidate-id="([^"]+)"/g)].map(m => m[1]), r.id).toEqual(r.candidates.map(c => c.id))
+      expect(p, r.id).toMatch(new RegExp(`<svg class="map map-one"[^>]*aria-label="The shape of ${r.state}"><path d="M[^"]+" data-state="${states().find(s => s.name === r.state)!.code}">`))
+      expect(lineUp(p), r.id).toEqual(r.candidates.map(c => c.id))
     }
   })
   it('every race on a ballot says when its result will appear: president and governor by date, the rest once INEC lists the winners', () => {

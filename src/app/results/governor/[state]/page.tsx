@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 import { JsonLd } from '@/components/JsonLd'
-import { ResultsTable, waitingLine } from '@/components/Results'
+import { countStarts, EVERY_FIGURE, LineUp, ResultsBoard, StateShape, WinnerRule } from '@/components/Results'
 import { slug } from '@/lib/core'
 import { febRaces, stateGeo, states } from '@/lib/data'
 import { pageGraph, pageMeta } from '@/lib/seo'
@@ -22,7 +22,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ state: string }> }): Promise<Metadata> {
   const r = bySlug((await params).state)
   return pageMeta({
-    title: `${raceTitle(r)}: results`, path: `/results/governor/${slug(r.state ?? '')}/`,
+    title: `${r.name} governorship election results 2027`, path: `/results/governor/${slug(r.state ?? '')}/`,
     description: `Results for ${raceTitle(r)} will appear here from 6 February 2027, each figure with its source, time and status.`,
   })
 }
@@ -34,33 +34,21 @@ export default async function GovernorResults({ params }: { params: Promise<{ st
   const lgas = stateGeo(ref.code).lgas
   return (
     <>
-      <JsonLd data={pageGraph(path, `${raceTitle(r)}: results`, [['Home', '/'], ['Results', '/results/'], [r.name, path]])} />
+      <JsonLd data={pageGraph(path, `${r.name} governorship results`, [['Home', '/'], ['Results', '/results/'], [r.name, path]])} />
       <nav aria-label="Breadcrumb" className="crumbs">
-        <a href="/results/#governors">All results</a>
+        <a href="/results/#governor">All results</a>
       </nav>
-      <h1>{`${raceTitle(r)}: results`}</h1>
-      <section className="results-panel" aria-labelledby="race">
-        <div className="rp-head">
-          <h2 id="race">{raceTitle(r)}</h2>
-          <p className="rp-status"><span className="status-pill">Awaiting results</span></p>
-        </div>
-        <p className="rp-wait">{waitingLine(r)}</p>
-        <p className="rp-count">
-          Local government areas reported:
-          {' '}
-          <strong>{`0 of ${lgas.length}`}</strong>
-        </p>
-        <ResultsTable r={r} label={`${raceTitle(r)}: candidates, in the ballot page’s order`} />
-        <h3 className="rp-sub">Local government areas</h3>
-        <ul className="lga-map" aria-label="Local government areas: reported or awaiting">
-          {lgas.map(l => (
-            <li key={l.code} data-status="awaiting">
-              {l.name}
-              <span className="visually-hidden">: awaiting</span>
-            </li>
-          ))}
-        </ul>
+      <h1>{`${r.name} governorship results`}</h1>
+      <ResultsBoard
+        id="race" title={raceTitle(r)} titled r={r} places={`${lgas.length} LGAs`}
+        waiting={`${countStarts(r)} ${EVERY_FIGURE}`}
+        map={<StateShape code={ref.code} name={r.name} />}
+      />
+      <section className="on-ballot" aria-labelledby="ballot">
+        <h2 id="ballot">{`On the ballot for Governor of ${r.name}`}</h2>
+        <LineUp r={r} />
       </section>
+      <WinnerRule id="race" where={`the state’s ${lgas.length} local government areas`} section="section 179(2)" />
     </>
   )
 }

@@ -5,7 +5,7 @@
  * finishes. Nothing happens under reduced motion or without IntersectionObserver; without this script everything is shown.
  * Only opacity and transform change, so nothing shifts the layout.
  */
-export const REVEAL = '.card, .wa-tile, .panel, .results-panel, .link-list > li, .pu-list > li, .date-card, .step-card, .timeline > li, .race > h2, .race > h3, .results-strip, .share, .correct-row, .civic-note, .state-map, .results-table tbody tr, .sources > li, .about-page > :is(h2, p, ul)'
+export const REVEAL = '.card, .wa-tile, .panel, .lineup > li, .link-list > li, .pu-list > li, .date-card, .step-card, .timeline > li, .race > h2, .race > h3, .results-strip, .share, .correct-row, .civic-note, .sources > li, .about-page > :is(h2, p, ul)'
 
 export function motion() {
   const root = document.documentElement

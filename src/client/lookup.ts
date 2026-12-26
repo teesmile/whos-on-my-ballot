@@ -10,10 +10,12 @@
  *   [data-share]            share a race: the phone's share menu, with a picture of the race drawn here when it can take files
  *   [data-copy]             copy a page's link to the clipboard
  *   [data-clock]            the countdown to the next election day in Nigerian time (no live announcements)
+ *   [data-board]            a results board: how long is left, and the state the visitor picks on its map (board.ts)
  * It also runs the scroll-in motion (motion.ts); pages without any of the above load motion.js alone.
  * Privacy (D-015): the only network request is GET /data/pu/<SS>.json, a fixed per-state file. What the visitor
  * types is matched in memory, never sent, never stored, and never put in a URL (fragments aren't sent to servers).
  */
+import { setupBoard } from './board'
 import { motion, tapFeedback } from './motion'
 import { describePhase, formatDay, formatTime, phaseAt, type Schedule, shareCountdown } from '../lib/election'
 import {
@@ -891,6 +893,7 @@ for (const nav of document.querySelectorAll<HTMLElement>('[data-tabs]')) setupTa
 for (const box of document.querySelectorAll<HTMLElement>('[data-filter]')) setupFilter(box)
 for (const section of document.querySelectorAll<HTMLElement>('[data-share]')) setupShare(section)
 for (const section of document.querySelectorAll<HTMLElement>('[data-clock]')) setupClock(section)
+for (const board of document.querySelectorAll<HTMLElement>('[data-board]')) setupBoard(board)
 
 motion()
 tapFeedback()

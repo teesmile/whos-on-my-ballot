@@ -30,6 +30,7 @@
 /* Jumps to a section, a candidate or a source land below the sticky header (and, on a ballot, the race tabs). */
 html { -webkit-text-size-adjust: 100%; background: var(--bg); -webkit-tap-highlight-color: transparent; scroll-padding-top: calc(var(--hdr) + 0.75rem); }
 html:has(.race-tabs) { scroll-padding-top: calc(var(--hdr) + 4.5rem); }
+html:has(.board-tabs.is-tabs) { scroll-padding-top: calc(var(--hdr) + 6rem); }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 ::selection { background: var(--accent); color: var(--fg); }
 main, .site-footer { max-width: 62rem; margin: 0 auto; padding: 0 1rem; }
@@ -43,8 +44,8 @@ main > p, main > .lead, main > section > p, .race-meta p { max-width: 46rem; }
    a button; every other link is a tile, a card or a tab. */
 a, a:visited { color: var(--green-strong); text-decoration: none; }
 a:hover, a:focus, a:active { text-decoration: none; }
-:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .card a, .wa-tile a, .credit a) { font-weight: 700; }
-:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .card a, .wa-tile a, .credit a):hover { color: var(--green-deep); }
+:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .board-tabs a, .lineup a, .card a, .wa-tile a, .credit a) { font-weight: 700; }
+:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .board-tabs a, .lineup a, .card a, .wa-tile a, .credit a):hover { color: var(--green-deep); }
 /* Focus: a clear outline for keyboard users, never an underline. */
 :focus-visible { outline: 3px solid var(--green-strong); outline-offset: 2px; border-radius: 6px; }
 .skip { position: absolute; left: -9999px; }
@@ -101,7 +102,7 @@ a:hover, a:focus, a:active { text-decoration: none; }
 h1, h2, h3 { color: var(--fg); text-wrap: balance; }
 h1 { font-size: 2rem; line-height: 1.12; font-weight: 850; letter-spacing: -0.02em; margin: 1.25rem 0 0.75rem; }
 h2 { font-size: 1.4rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; margin: 2rem 0 0.7rem; }
-main h2:not(.action-title, .clock-title, .share-title) { border-left: 5px solid var(--green); padding: 0.05rem 0 0.05rem 0.7rem; }
+main h2:not(.action-title, .clock-title, .share-title, .board-title) { border-left: 5px solid var(--green); padding: 0.05rem 0 0.05rem 0.7rem; }
 h3 { font-size: 1.12rem; line-height: 1.35; font-weight: 750; margin: 1.4rem 0 0.5rem; }
 @media (min-width: 48rem) { h1 { font-size: 2.5rem; } h2 { font-size: 1.55rem; } }
 .sub { font-weight: 500; color: var(--muted); font-size: 0.7em; }
@@ -319,7 +320,6 @@ input:focus, select:focus { border-color: var(--green-strong); }
 .photo { border-radius: 12px; overflow: hidden; }
 img.photo { object-fit: cover; }
 .card .photo { width: 76px; height: 76px; }
-.rt-pics .photo { width: 40px; height: 40px; border-radius: 8px; }
 /* The placeholder: a plain head-and-shoulders outline in grey, drawn by the stylesheet, so it costs no request. */
 .ph {
   background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='25' r='11' fill='%23cfcfcf'/%3E%3Cpath d='M10 64c0-13 10-23 22-23s22 10 22 23z' fill='%23cfcfcf'/%3E%3C/svg%3E") center bottom / 100% no-repeat;
@@ -415,7 +415,7 @@ img.photo { object-fit: cover; }
 /* Room for the forms the script reveals, so nothing jumps; without JavaScript the same space holds the note. */
 .by-code { min-height: 17rem; }
 .by-search { min-height: 23rem; }
-main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .card a, .wa-tile a, .race-tabs a) { display: inline-block; min-height: 44px; min-width: 44px; padding: 0.65rem 0; }
+main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .card a, .wa-tile a, .race-tabs a, .board-tabs a, .lineup a) { display: inline-block; min-height: 44px; min-width: 44px; padding: 0.65rem 0; }
 
 /* Sharing */
 .share { margin-top: 1.5rem; border-top: 1px solid var(--line-soft); padding-top: 0.25rem; }
@@ -459,56 +459,84 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 .step-card p { margin: 0.2rem 0 0; }
 .step-n { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--green); color: #fff; font-weight: 800; }
 
-/* Results (waiting state): bold and plain. No party colours, nothing shaded by who is ahead; the map shows only
-   reported or awaiting. */
+/* Results (owner, 25 Dec 2026): a board in the countdown's deep green with the place that votes drawn on it. A shape is either
+   waiting or in, and gold is only the state the visitor picked: no party's colour, nothing shaded by who is ahead. */
 .results-card p { max-width: 40rem; }
-.results-panel { border: 1px solid var(--line); border-radius: 18px; padding: 1.1rem 1rem 1.25rem; margin: 1.25rem 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); }
-.rp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
-.rp-head h2 { margin: 0; }
-.rp-status { margin: 0; }
-.status-pill { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px; border: 1.5px solid var(--fg); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.02em; }
-.rp-wait { font-size: 1.15rem; font-weight: 800; margin: 0.9rem 0 0.25rem; }
-.rp-count { margin: 0.25rem 0 0.75rem; color: var(--muted); }
-.rp-count strong { color: var(--fg); font-size: 1.1rem; }
-.rp-sub { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
-@media (min-width: 56rem) {
-  .rp-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
-  .rp-side { position: sticky; top: calc(var(--hdr) + 1rem); }
-  .rp-side .rp-sub { margin-top: 0.4rem; }
+.board-tabs { top: var(--hdr); background: var(--green-night); border-radius: 20px 20px 0 0; padding: 0.6rem 0.6rem 0; margin-top: 1.25rem; box-shadow: 0 8px 24px rgba(0, 61, 34, 0.22); }
+.board-tabs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.board-tabs a, .board-tabs a:visited { display: grid; place-content: center; justify-items: center; min-height: 60px; padding: 0.4rem; border-radius: var(--radius); background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 1.1rem; font-weight: 800; line-height: 1.2; text-align: center; }
+.board-tabs small { font-size: 0.85rem; font-weight: 600; }
+.board-tabs a:hover { background: rgba(255, 255, 255, 0.2); }
+.board-tabs a[aria-selected="true"] { background: #fff; color: var(--green-deep); }
+.board-tabs :focus-visible { outline-color: #fff; outline-offset: -5px; }
+.board { background: var(--green-night); color: #fff; border-radius: 20px; padding: 1.1rem 1rem 1.2rem; margin: 0 0 1.5rem; box-shadow: 0 8px 24px rgba(0, 61, 34, 0.22); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: end; }
+.crumbs ~ .board { margin-top: 1.25rem; }
+/* One surface with the tabs: over them by a pixel, so no hairline shows between the two at any zoom. */
+.board-tabs + .tab-panel .board, .board-tabs.is-tabs ~ .tab-panel .board { position: relative; margin-top: -1px; border-radius: 0 0 20px 20px; }
+.board :focus-visible { outline-color: #fff; }
+.board p { margin: 0; }
+.board-title { margin: 0 0 0.5rem; color: #fff; font-size: 1.75rem; line-height: 1.1; font-weight: 850; }
+.board-tabs.is-tabs ~ .tab-panel .board-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.board-day { font-size: 1.5rem; line-height: 1.15; font-weight: 850; letter-spacing: -0.01em; }
+.board-day span { display: block; }
+.board .board-hours { margin-top: 0.4rem; color: rgba(255, 255, 255, 0.88); font-size: 0.95rem; }
+.board-left { display: grid; justify-items: end; text-align: right; color: var(--accent); font-weight: 700; line-height: 1.1; }
+.board-left strong { font-size: 3.4rem; line-height: 0.95; font-weight: 850; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.board-map, .board-foot { grid-column: 1 / -1; }
+.board-map { margin: 0.75rem 0 0.5rem; }
+.map { display: block; width: 100%; height: auto; overflow: visible; }
+.map path { fill: rgba(255, 255, 255, 0.09); stroke: rgba(255, 255, 255, 0.42); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill 0.2s; }
+.map a path { fill: rgba(255, 255, 255, 0.24); stroke: rgba(255, 255, 255, 0.6); }
+.map path[data-in] { fill: #fff; stroke: var(--green-night); }
+.map path.picked { fill: var(--accent); stroke: #fff; stroke-width: 2px; }
+@media (hover: hover) { .map a:hover path, .map.picks path:hover:not(.picked) { fill: rgba(255, 255, 255, 0.5); } }
+.map.picks path { cursor: pointer; }
+.map-one { height: 17rem; margin: 0 auto; }
+.map-one path { fill: rgba(255, 255, 255, 0.14); stroke: #fff; stroke-width: 1.5px; }
+.board-foot { display: grid; gap: 1rem; }
+.board-pick label { display: block; font-weight: 800; margin-bottom: 0.35rem; }
+.board-pick select { width: 100%; }
+.board-said:not(:empty) { margin-top: 0.75rem; font-weight: 700; }
+.board .board-go { margin-top: 0.75rem; }
+.btn-light, .btn-light:visited { background: #fff; border-color: #fff; color: var(--green-deep); width: 100%; }
+.btn-light:hover { background: var(--accent); border-color: var(--accent); color: var(--green-night); }
+@media (min-width: 52rem) {
+  .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto 1fr; gap: 0.25rem 2.5rem; padding: 1.75rem; align-items: start; }
+  .board-map { grid-column: 2; grid-row: 1 / 4; margin: 0; align-self: center; }
+  .map-one { height: 21rem; }
+  .board-what, .board-left, .board-foot { grid-column: 1; }
+  .board-title, .board-day { font-size: 2.2rem; }
+  .board .board-hours { font-size: 1.05rem; }
+  .board .board-left { justify-items: start; text-align: left; margin-top: 1.25rem; }
+  .board-left strong { font-size: 5rem; }
+  .board-foot { align-self: end; margin-top: 1.25rem; }
+  .btn-light { width: auto; }
 }
-.results-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.results-table thead th { text-align: left; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0.4rem 0.5rem; border-bottom: 2px solid var(--fg); }
-.results-table .num { text-align: right; width: 5.5rem; }
-.rt-group th { text-align: left; font-size: 0.85rem; font-weight: 800; color: var(--muted); padding: 1rem 0.5rem 0.3rem; }
-.results-table tbody tr:not(.rt-group) { border-bottom: 1px solid var(--line-soft); }
-.results-table td, .rt-cand { padding: 0.55rem 0.5rem; vertical-align: middle; }
-.rt-cand { display: flex; gap: 0.6rem; align-items: center; text-align: left; font-weight: 400; }
-.rt-pics { display: flex; gap: 0.3rem; flex: none; }
-.rt-who { display: grid; gap: 0.1rem; min-width: 0; flex: 1; }
-.rt-name { font-weight: 800; overflow-wrap: anywhere; }
-.rt-party { color: var(--muted); font-size: 0.85rem; }
-.rt-bar { display: block; height: 8px; margin-top: 0.3rem; border-radius: 999px; background: var(--line-soft); }
-.rt-bar > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--fg); }
-/* Phones: the logo and the face sit above the name, so a name gets the column's whole width and is not split in the middle of a
-   word, and Votes and Share are only as wide as what they hold. */
-@media (max-width: 34.99rem) {
-  .results-table thead th, .results-table th, .results-table td { padding-inline: 0; }
-  .results-table .num { width: 1px; padding-inline-start: 0.7rem; white-space: nowrap; }
-  .rt-cand { flex-direction: column; align-items: stretch; gap: 0.4rem; }
-  .rt-who { flex: none; }
-}
-.pending { color: var(--muted); font-size: 0.82rem; }
-.state-map { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 30rem; }
-.state-map li { aspect-ratio: 1; min-height: 40px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 8px; font-size: 0.78rem; font-weight: 800; color: var(--muted); background: #fff; }
-.state-map li[data-status="reported"] { background: var(--fg); border-color: var(--fg); color: #fff; }
-.sm-c0 { grid-column: 1; } .sm-c1 { grid-column: 2; } .sm-c2 { grid-column: 3; } .sm-c3 { grid-column: 4; } .sm-c4 { grid-column: 5; } .sm-c5 { grid-column: 6; } .sm-c6 { grid-column: 7; }
-.sm-r0 { grid-row: 1; } .sm-r1 { grid-row: 2; } .sm-r2 { grid-row: 3; } .sm-r3 { grid-row: 4; } .sm-r4 { grid-row: 5; } .sm-r5 { grid-row: 6; } .sm-r6 { grid-row: 7; }
-.map-key { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; gap: 1.25rem; font-size: 0.88rem; color: var(--muted); }
-.map-key li { display: flex; align-items: center; gap: 0.4rem; }
-.key-box { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border: 1.5px solid var(--line); border-radius: 4px; font-size: 0.75rem; }
-.key-box.reported { background: var(--fg); border-color: var(--fg); color: #fff; }
-.lga-map { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.lga-map li { padding: 0.3rem 0.6rem; border: 1.5px solid var(--line); border-radius: 8px; font-size: 0.82rem; font-weight: 650; color: var(--muted); }
+
+/* Everyone on the ballot: the same size of face for every party, its logo on the corner. */
+.on-ballot > h2 { margin-bottom: 0.2rem; }
+.lineup-group > h3 { font-size: 0.95rem; color: var(--muted); font-weight: 700; margin: 0.9rem 0 0.6rem; }
+.lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 1rem 0.6rem; }
+@media (min-width: 24.5rem) { .lineup { grid-template-columns: repeat(auto-fill, minmax(6.9rem, 1fr)); } }
+.lineup li { display: flex; }
+.lineup a, .lineup a:visited { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.35rem 0; border-radius: var(--radius); color: var(--fg); text-align: center; }
+.lineup a:hover { background: var(--panel); }
+.lu-pics { position: relative; display: block; margin-bottom: 0.45rem; }
+.lu-pics .photo { width: 76px; height: 76px; border-radius: 18px; }
+.lu-pics .logo { position: absolute; right: -12px; bottom: -8px; width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 0 0 2px #fff; }
+.lu-name { font-size: clamp(0.74rem, 3.29vw, 0.8rem); line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
+/* A name with a very long word may use some of the gap beside it, so the word is never split on a 360 px phone. */
+.lu-long { margin-inline: -0.4rem; }
+.lu-party { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+@media (min-width: 52rem) { .lineup { grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: 1.25rem 0.75rem; } .lu-name { font-size: 0.86rem; } .lu-long { margin-inline: 0; } }
+
+/* What the Constitution asks of a winner: two tests, side by side where there is room. */
+.rule-both { list-style: none; margin: 0.75rem 0 0.5rem; padding: 0; display: grid; gap: 0.75rem; }
+.rule-both li { display: flex; align-items: center; gap: 0.9rem; font-weight: 700; }
+.rule-both svg { flex: none; width: 48px; height: 48px; }
+.rule-both svg :is(path, circle) { fill: var(--line-soft); }
+.rule-both svg .on { fill: var(--green); }
+@media (min-width: 40rem) { .rule-both { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } }
 
 /* The owner's civic note (D-034): plain text, set apart by space and a rule. */
 .civic-note { border-top: 1px solid var(--line-soft); margin-top: 2rem; padding-top: 1rem; }
