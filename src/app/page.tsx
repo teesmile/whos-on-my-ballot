@@ -37,16 +37,15 @@ export default function Home() {
         {/* The newest four headlines come in by the page script (client/latest.ts); the two buttons are always there. */}
         <section aria-labelledby="updates" className="panel updates-card">
           <h2 id="updates">Latest updates</h2>
-          <p className="panel-intro">What’s happening in the elections, through the day.</p>
           <ul className="updates-latest" data-latest />
           <p className="action-buttons">
             <a className="btn" href="/updates/">All updates</a>
-            <a className="btn btn-secondary" href="/updates/#email">Get them by email</a>
+            <a className="btn btn-secondary" href="/updates/#email">Subscribe</a>
           </p>
         </section>
         <section aria-labelledby="results-card" className="panel results-card">
           <h2 id="results-card">Results</h2>
-          <p>For President from 16 January 2027, and for Governor from 6 February 2027. Every figure shows its source and its time.</p>
+          <p>President from 16 January 2027, Governor from 6 February 2027.</p>
           <p className="action-buttons"><a className="btn" href="/results/">Go to the results page</a></p>
         </section>
       </section>
@@ -54,7 +53,7 @@ export default function Home() {
       <div className="guide">
         <section aria-labelledby="by-state" className="panel">
           <h2 id="by-state">Pick your state</h2>
-          <p className="panel-intro">Then your LGA, your ward and your polling unit. Each step is one tap.</p>
+          <p className="panel-intro">Then choose your LGA, ward and polling unit.</p>
           <ul className="link-list tiles">
             {states().map(s => (
               <li key={s.code}><a href={`/state/${s.code}/`}>{s.name}</a></li>
@@ -87,7 +86,7 @@ export default function Home() {
       </div>
 
       <section aria-labelledby="by-code" className="panel by-code">
-        <h2 id="by-code">Have your voter’s card? Type its code.</h2>
+        <h2 id="by-code">Use the code on your voter’s card</h2>
         <form className="lookup" data-lookup="code" hidden>
           <label htmlFor="code">
             Code on your voter’s card
@@ -106,12 +105,12 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="send-photo" className="panel photo-card">
-        <h2 id="send-photo">Have a candidate’s photo? Send it.</h2>
-        <p>Most candidates still have no photo here. Pick the name, add the picture, and we’ll check it and put it on the site.</p>
+        <h2 id="send-photo">Send a candidate’s photo</h2>
+        <p>Many candidates don’t have a photo here yet. If you have one, send it and we’ll add it once we’ve checked it.</p>
         <p className="action-buttons"><a className="btn" href={PHOTO_PATH}>Send a photo</a></p>
       </section>
 
-      <p className="quiet">Finding your ballot never needs your name or any personal details, and we don’t look you up anywhere.</p>
+      <p className="quiet">You don’t need to give your name or any personal details to find your ballot.</p>
       <p className="go"><a className="btn" href="/about/find-your-polling-unit/">How to find your polling unit</a></p>
       <CivicNote />
     </>

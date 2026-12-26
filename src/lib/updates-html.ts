@@ -91,10 +91,10 @@ export function listPage(data: Updates, now: Date, page = 1): Filled | null {
   const here = list.slice((page - 1) * PER_PAGE, page * PER_PAGE).filter(u => u !== first)
   return {
     kind: 'list', title, path,
-    description: 'What’s happening in Nigeria’s 2027 elections, through the day: voting, candidates, courts, campaigns and security, from official pages, TV stations and newspapers.',
+    description: 'News on Nigeria’s 2027 elections: voting, candidates, court cases, campaigns and security.',
     graph: graph(path, 'Updates', [['Home', '/'], ['Updates', '/updates/']]),
-    top: '<h1>Updates</h1><p class="lead">What’s happening in the 2027 elections, from official pages, TV stations and newspapers. New ones go up through the day.</p>' + (first ? newest(first, today) : ''),
-    rest: (list.length ? days(here, today) : '<p class="lead">The first updates are on their way.</p>') + (more.length ? `<p class="up-pages">${more.join('')}</p>` : ''),
+    top: '<h1>Updates</h1><p class="lead">News on the 2027 elections from official pages, TV stations and newspapers.</p>' + (first ? newest(first, today) : ''),
+    rest: (list.length ? days(here, today) : '<p class="lead">No updates yet.</p>') + (more.length ? `<p class="up-pages">${more.join('')}</p>` : ''),
   }
 }
 
@@ -116,18 +116,18 @@ export function onePage(data: Updates, slug: string): Filled | null {
       'isAccessibleForFree': true, 'inLanguage': 'en-NG', 'citation': u.sources.map(s => s.url),
     }]),
     top: `<nav aria-label="Breadcrumb" class="crumbs"><a href="/updates/">All updates</a></nav><article class="update"><div class="up-head">${icon(u.topic)}<p class="up-meta"><span class="up-topic">${esc(u.topic)}</span>${time(u.at, `${timeText(u.at)}, ${dayText(dayOf(u.at))}`)}</p></div>`
-      + `<h1>${esc(u.title)}</h1>${u.changed ? `<p class="up-changed">Put right at ${timeText(u.changed)}, ${dayText(dayOf(u.changed))}</p>` : ''}<div class="up-words">${paragraphs(u.text)}</div>`
-      + (u.means ? `<section class="panel up-means" aria-labelledby="means"><h2 id="means">What it means for you</h2><p>${esc(u.means)}</p></section>` : '')
-      + `<section aria-labelledby="from"><h2 id="from">Where this is from</h2><ul class="up-sources">${u.sources.map(s => `<li><a href="${esc(s.url)}"${s.url.startsWith(SITE_URL) ? '' : ' target="_blank" rel="noopener noreferrer"'}><strong>${esc(s.name)}</strong><span>${esc(new URL(s.url).hostname.replace(/^www\./, ''))}</span></a></li>`).join('')}</ul></section>`
-      + (links.length ? `<section aria-labelledby="touches"><h2 id="touches">On this site</h2><ul class="link-list">${links.map(l => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul></section>` : '')
+      + `<h1>${esc(u.title)}</h1>${u.changed ? `<p class="up-changed">Updated ${timeText(u.changed)}, ${dayText(dayOf(u.changed))}</p>` : ''}<div class="up-words">${paragraphs(u.text)}</div>`
+      + (u.means ? `<p class="up-means">${esc(u.means)}</p>` : '')
+      + `<section aria-labelledby="from"><h2 id="from">Sources</h2><ul class="up-sources">${u.sources.map(s => `<li><a href="${esc(s.url)}"${s.url.startsWith(SITE_URL) ? '' : ' target="_blank" rel="noopener noreferrer"'}><strong>${esc(s.name)}</strong><span>${esc(new URL(s.url).hostname.replace(/^www\./, ''))}</span></a></li>`).join('')}</ul></section>`
+      + (links.length ? `<section aria-labelledby="touches"><h2 id="touches">Related</h2><ul class="link-list">${links.map(l => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul></section>` : '')
       + `${share(u)}</article>`,
     rest: others.length ? `<section aria-labelledby="more"><h2 id="more">More updates</h2><ol class="up-list">${others.map(card).join('')}</ol><p class="up-pages"><a class="btn btn-secondary" href="/updates/">All updates</a></p></section>` : '',
   }
 }
 
 export const nonePage = (): Filled => ({
-  kind: 'none', title: 'This update isn’t here', description: 'There’s no update at this address.', path: '/updates/', graph: graph('/updates/', 'Updates', [['Home', '/'], ['Updates', '/updates/']]),
-  top: '<h1>This update isn’t here</h1><p class="lead">The address may be cut short, or the update was taken down.</p><p><a class="btn" href="/updates/">All updates</a></p>', rest: '',
+  kind: 'none', title: 'Update not found', description: 'There’s no update at this address.', path: '/updates/', graph: graph('/updates/', 'Updates', [['Home', '/'], ['Updates', '/updates/']]),
+  top: '<h1>Update not found</h1><p class="lead">The link may be incomplete, or we’ve taken the update down.</p><p><a class="btn" href="/updates/">All updates</a></p>', rest: '',
 })
 
 /** Puts a page's words into the frame. Functions as replacements, so a "$" in an update stays a "$". */
@@ -154,7 +154,7 @@ export function feedXml(data: Updates): string {
     const link = `${SITE_URL}${updatePath(u.slug)}`
     return `<item><title>${esc(u.title)}</title><link>${link}</link><guid isPermaLink="true">${link}</guid><pubDate>${rfc822(u.at)}</pubDate><category>${esc(u.topic)}</category><description>${esc(`${u.text.join(' ')} ${fromText(u)}.`)}</description></item>`
   }).join('')
-  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${esc(SITE_NAME)} updates</title><link>${SITE_URL}/updates/</link><atom:link href="${SITE_URL}${FEED_PATH}" rel="self" type="application/rss+xml"/><description>What’s happening in Nigeria’s 2027 elections, from official pages, TV stations and newspapers.</description><language>en-NG</language>${list[0] ? `<lastBuildDate>${rfc822(list[0].at)}</lastBuildDate>` : ''}${items}</channel></rss>`
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${esc(SITE_NAME)} updates</title><link>${SITE_URL}/updates/</link><atom:link href="${SITE_URL}${FEED_PATH}" rel="self" type="application/rss+xml"/><description>News on Nigeria’s 2027 elections from official pages, TV stations and newspapers.</description><language>en-NG</language>${list[0] ? `<lastBuildDate>${rfc822(list[0].at)}</lastBuildDate>` : ''}${items}</channel></rss>`
 }
 
 /** For search engines: every update, and for the newest two days the tags Google News reads. */

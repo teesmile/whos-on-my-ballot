@@ -11,7 +11,7 @@ const TITLE = 'Send a candidate’s photo'
 
 export const metadata: Metadata = pageMeta({
   title: TITLE, suffix: true, path: PHOTO_PATH,
-  description: 'Send a photo of any candidate in Nigeria’s 2027 elections: pick the name, add the picture, press send. We check every photo before it goes on the site.',
+  description: 'Send a photo of any candidate in Nigeria’s 2027 elections. We check every photo before it goes on the site.',
 })
 
 /**
@@ -25,7 +25,7 @@ export default function SendPhoto() {
     <>
       <JsonLd data={pageGraph(PHOTO_PATH, TITLE, [['Home', '/'], ['Send a photo', PHOTO_PATH]])} />
       <h1>{TITLE}</h1>
-      <p className="lead">Pick the candidate, add the photo and press send. We check every photo before it goes on the site.</p>
+      <p className="lead">We check every photo before it goes on the site.</p>
 
       <form className="photo-form js-only" data-photo-form noValidate>
         <section aria-labelledby="who" className="panel">

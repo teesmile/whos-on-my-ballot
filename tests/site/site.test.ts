@@ -357,7 +357,7 @@ describe('results before there are any (owner, 25 Dec 2026)', () => {
   const lineUp = (p: string) => [...p.matchAll(/<li data-candidate-id="([^"]+)"/g)].map(m => m[1])
   it('says when results appear and what every figure will carry, and shows no figure', () => {
     expect(page).toContain('Results for President will appear here from 16 January 2027, and for Governor from 6 February 2027.')
-    expect(page).toContain('Each state lights up once its result is announced. Every figure will come from an official page or handle, and show its source, its time and whether it has been declared.')
+    expect(page).toContain('Each state lights up when its result is in. Results will come from official pages and official handles.')
     expect(page).not.toMatch(/live count|\bvotes?:? \d|\d%/i)
   })
   it('holds the rows for the count, hidden and empty, and never says anyone has been declared', () => {
@@ -564,7 +564,7 @@ describe('sending a photo (owner, 25 Dec 2026)', () => {
     }
   })
   it('the page is linked from the home page, is in the sitemap, and says on the About page what it sends', () => {
-    expect(html('')).toMatch(/<h2 id="send-photo">Have a candidate’s photo\? Send it\.<\/h2>[\s\S]*?<a class="btn" href="\/send-photo\/">Send a photo<\/a>/)
+    expect(html('')).toMatch(/<h2 id="send-photo">Send a candidate’s photo<\/h2>[\s\S]*?<a class="btn" href="\/send-photo\/">Send a photo<\/a>/)
     expect(fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')).toContain('<loc>https://whosonmyballot.ng/send-photo/</loc>')
     const page = html('send-photo')
     expect(page).toContain('<link rel="canonical" href="https://whosonmyballot.ng/send-photo/"')
@@ -661,7 +661,7 @@ describe('updates (owner, 26 Dec 2026)', () => {
     const card = /<section aria-labelledby="updates" class="panel updates-card">([\s\S]*?)<\/section>/.exec(html(''))![1]
     expect(card).toContain('<ul class="updates-latest" data-latest="true"></ul>')
     expect(card).toContain('<a class="btn" href="/updates/">All updates</a>')
-    expect(card).toContain('<a class="btn btn-secondary" href="/updates/#email">Get them by email</a>')
+    expect(card).toContain('<a class="btn btn-secondary" href="/updates/#email">Subscribe</a>')
     expect(frame).toContain('id="email"')
     expect(frame).toMatch(/<link rel="alternate" type="application\/rss\+xml"[^>]*href="(https:\/\/whosonmyballot\.ng)?\/updates\/feed\.xml"/)
     expect(fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8')).toContain('Sitemap: https://whosonmyballot.ng/updates/sitemap.xml')

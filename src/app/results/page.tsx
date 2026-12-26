@@ -12,7 +12,7 @@ import { ELECTION_DAY } from '@/lib/share'
 const TITLE = 'Results'
 export const metadata: Metadata = pageMeta({
   title: 'Nigeria 2027 election results', path: '/results/',
-  description: 'Results for President from 16 January 2027 and for Governor from 6 February 2027, each figure with its source, time and status.',
+  description: 'Results of Nigeria’s 2027 elections, state by state: President from 16 January and Governor from 6 February.',
 })
 
 const TABS = [['president', 'President', 'jan-2027'], ['governor', 'Governor', 'feb-2027']] as const
@@ -58,7 +58,7 @@ export default function ResultsPage() {
       <div className="tab-panel" id="president">
         <ResultsBoard
           id="president" title="President" r={pres} places={presPlaces} feed="president" text={count && boardText(count, presPlaces)}
-          waiting={`Each state lights up once its result is announced. ${EVERY_FIGURE}`}
+          waiting={`Each state lights up when its result is in. ${EVERY_FIGURE}`}
           map={<StatesMap label="Map of Nigeria. Each state lights up when its result is in." lit={presLit} />}
         >
           <StatePicker govs={govs} counting={!!count} />

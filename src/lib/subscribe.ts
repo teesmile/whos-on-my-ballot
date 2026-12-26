@@ -2,7 +2,7 @@
  * The other end of the email box (owner, 26 Dec 2026). An address goes on the list only after its owner presses the button in
  * the email we send them, so nobody can sign somebody else up. The link carries the address and a day it runs out, signed with
  * a key made from the mail service's own, and nothing is stored here: the list is with Resend, which also takes people off it
- * when they press "Stop these emails". api/subscribe.ts runs it as a Vercel Function; no platform import here, so the tests can
+ * when they press "Unsubscribe". api/subscribe.ts runs it as a Vercel Function; no platform import here, so the tests can
  * call it directly.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
@@ -10,7 +10,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { fromOurPage } from './photo-mail'
 import { addContact, resend } from './resend'
 import { CORRECTIONS_EMAIL, SITE_HOST, SITE_NAME, SITE_URL } from './site'
-import { AGAIN_PATH, EVENING, ON_PATH, type Said, SENT_PATH, SUBSCRIBE_API } from './subscribe-form'
+import { AGAIN_PATH, ON_PATH, type Said, SENT_PATH, SUBSCRIBE_API } from './subscribe-form'
 
 /** Phones on one mobile network often share an address, so this is loose: it stops a program, not a busy evening. */
 const WINDOW_MS = 10 * 60_000
@@ -52,13 +52,12 @@ export function readToken(key: string, token: string, now: number): string {
 export function askMail(email: string, link: string) {
   return {
     from: UPDATES_FROM, to: [email], reply_to: CORRECTIONS_EMAIL,
-    subject: 'Press the button to get the evening updates',
-    text: `Hello,\n\nYou asked for the evening updates from Who's on my ballot. Open this link and you're in:\n${link}\n\nIt's one email at about ${EVENING}, on the days there's something to say, and you can stop it any time.\n\nIf you didn't ask for this, ignore it and you won't hear from us again.\n\n${SITE_URL}`,
+    subject: 'Confirm your subscription',
+    text: `Hello,\n\nOpen this link to get election updates from Who's on my ballot by email:\n${link}\n\nIf you didn't sign up, ignore this email.\n\n${SITE_URL}`,
     html: `<div style="font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#161616;max-width:34rem;margin:0 auto;padding:16px">`
-      + `<p>Hello,</p><p>You asked for the evening updates from Who’s on my ballot. Press the button and you’re in.</p>`
-      + `<p style="margin:24px 0"><a href="${link}" style="display:inline-block;background:#008751;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:12px">Yes, email me</a></p>`
-      + `<p>It’s one email at about ${EVENING}, on the days there’s something to say, and you can stop it any time.</p>`
-      + `<p style="color:#4d4d4d">If you didn’t ask for this, ignore it and you won’t hear from us again.</p></div>`,
+      + `<p>Hello,</p><p>Press the button to get election updates from Who’s on my ballot by email.</p>`
+      + `<p style="margin:24px 0"><a href="${link}" style="display:inline-block;background:#008751;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:12px">Confirm</a></p>`
+      + `<p style="color:#4d4d4d">If you didn’t sign up, ignore this email.</p></div>`,
   }
 }
 

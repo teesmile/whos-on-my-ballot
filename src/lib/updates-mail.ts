@@ -2,7 +2,7 @@
  * The evening email (owner, 26 Dec 2026): the day's updates, to everyone who asked for them. Vercel calls it once each evening
  * (vercel.json, crons). It decides for itself whether there is something to send: only in the evening in Nigeria, only when
  * the day has updates, and only once a day, so a second call, or a stranger's, does nothing. Resend sends it and puts each
- * reader's own "Stop these emails" link in. api/updates-email.ts runs it; no platform import here, so the tests can call it.
+ * reader's own "Unsubscribe" link in. api/updates-email.ts runs it; no platform import here, so the tests can call it.
  */
 import { resend, segmentId } from './resend'
 import { CORRECTIONS_EMAIL, SITE_URL } from './site'
@@ -14,10 +14,10 @@ import { esc, updatePath } from './updates-html'
 const PRESIDENT = '2027-01-16'
 const GOVERNOR = '2027-02-06'
 
-/** "21 days to the election for President". */
+/** "21 days to the presidential election". */
 export function toGo(date: string): string {
-  const say = (to: string, what: string) => { const n = daysTo(date, to); return n === 0 ? `Today: the election for ${what}` : `${n} ${n === 1 ? 'day' : 'days'} to the election for ${what}` }
-  return date <= PRESIDENT ? say(PRESIDENT, 'President') : date <= GOVERNOR ? say(GOVERNOR, 'Governor') : ''
+  const say = (to: string, what: string) => { const n = daysTo(date, to); return n === 0 ? 'Election day' : `${n} ${n === 1 ? 'day' : 'days'} to the ${what}` }
+  return date <= PRESIDENT ? say(PRESIDENT, 'presidential election') : date <= GOVERNOR ? say(GOVERNOR, 'governorship elections') : ''
 }
 
 /** On a busy day this many come with their first lines, and the rest as headlines, so the email stays a short read. */
@@ -30,29 +30,30 @@ export function eveningMail(today: Update[], date: string, words: Partial<Evenin
   const rest = list.slice(full.length)
   const more = list.length - 1
   const subject = words.subject ?? (more ? `${list[0].title}, and ${more} more` : list[0].title)
-  const intro = words.intro ?? `Here ${more ? `are the ${list.length} updates` : 'is the update'} from today.`
+  const intro = words.intro ?? ''
+  const preview = intro || (full[0].text[0].length > 140 ? `${full[0].text[0].slice(0, 137).replace(/\s+\S*$/, '')}...` : full[0].text[0])
   const left = toGo(date)
   const link = (u: Update) => `${SITE_URL}${updatePath(u.slug)}`
   const item = (u: Update) => `<tr><td style="padding:20px 0;border-top:1px solid #e3e3e3"><a href="${link(u)}" style="color:#00552f;text-decoration:none;font-size:19px;line-height:1.35;font-weight:800">${esc(u.title)}</a>`
-    + `<p style="margin:8px 0 0">${esc(u.text[0])}</p>${u.means ? `<p style="margin:8px 0 0"><strong>What it means for you:</strong> ${esc(u.means)}</p>` : ''}<p style="margin:8px 0 0;color:#4d4d4d;font-size:14px">${esc(fromText(u))}</p></td></tr>`
+    + `<p style="margin:8px 0 0">${esc(u.text[0])}</p>${u.means ? `<p style="margin:8px 0 0">${esc(u.means)}</p>` : ''}<p style="margin:8px 0 0;color:#4d4d4d;font-size:14px">${esc(fromText(u))}</p></td></tr>`
   const line = (u: Update) => `<tr><td style="padding:12px 0;border-top:1px solid #e3e3e3"><a href="${link(u)}" style="color:#00552f;text-decoration:none;font-weight:700">${esc(u.title)}</a></td></tr>`
-  const also = rest.length ? `<p style="margin:12px 0 10px;font-size:19px;font-weight:800">Also today</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rest.map(line).join('')}</table>` : ''
+  const also = rest.length ? `<p style="margin:12px 0 10px;font-size:19px;font-weight:800">More updates</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rest.map(line).join('')}</table>` : ''
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>`
-    + `<body style="margin:0;background:#f4f4f4;color:#161616;font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">${esc(intro)}</div>`
+    + `<body style="margin:0;background:#f4f4f4;color:#161616;font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">${esc(preview)}</div>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">`
     + `<tr><td style="background:#003d22;color:#ffffff;padding:24px"><a href="${SITE_URL}/" style="color:#ffffff;text-decoration:none;font-weight:800;font-size:17px">Who’s on my ballot?</a><p style="margin:14px 0 0;font-size:26px;line-height:1.15;font-weight:850">${dayText(date)}</p>${left ? `<p style="margin:6px 0 0;color:#f0d49e;font-weight:700">${left}</p>` : ''}</td></tr>`
-    + `<tr><td style="padding:20px 24px 4px"><p style="margin:0 0 20px">${esc(intro)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${full.map(item).join('')}</table>${also}</td></tr>`
-    + `<tr><td style="padding:8px 24px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;border-radius:12px"><tr><td style="padding:20px"><p style="margin:0 0 14px;font-weight:700">Do you know everyone on your own ballot?</p><a href="${SITE_URL}/" style="display:inline-block;background:#008751;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:12px">Find my ballot</a></td></tr></table></td></tr>`
-    + `<tr><td style="padding:20px 24px 28px;border-top:1px solid #e3e3e3;color:#4d4d4d;font-size:14px"><p style="margin:0">You asked for this on whosonmyballot.ng. It’s put together and sent automatically each evening. Seen a mistake? Reply and tell us.</p><p style="margin:10px 0 0"><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#006b40;font-weight:700;text-decoration:none">Stop these emails</a></p><p style="margin:10px 0 0">Not affiliated with INEC.</p></td></tr>`
+    + `<tr><td style="padding:20px 24px 4px">${intro ? `<p style="margin:0 0 20px">${esc(intro)}</p>` : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${full.map(item).join('')}</table>${also}</td></tr>`
+    + `<tr><td style="padding:8px 24px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;border-radius:12px"><tr><td style="padding:20px"><p style="margin:0 0 14px;font-weight:700">See every candidate on your ballot.</p><a href="${SITE_URL}/" style="display:inline-block;background:#008751;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:12px">Find my ballot</a></td></tr></table></td></tr>`
+    + `<tr><td style="padding:20px 24px 28px;border-top:1px solid #e3e3e3;color:#4d4d4d;font-size:14px"><p style="margin:0">You’re getting this because you subscribed on whosonmyballot.ng. If you see a mistake, reply to this email.</p><p style="margin:10px 0 0"><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#006b40;font-weight:700;text-decoration:none">Unsubscribe</a></p><p style="margin:10px 0 0">Not affiliated with INEC.</p></td></tr>`
     + '</table></td></tr></table></body></html>'
   const text = [
-    `Who's on my ballot? ${dayText(date)}`, ...(left ? [left] : []), '', intro, '',
-    ...full.flatMap(u => [u.title, u.text[0], ...(u.means ? [`What it means for you: ${u.means}`] : []), `${fromText(u)}. ${link(u)}`, '']),
-    ...(rest.length ? ['Also today', '', ...rest.flatMap(u => [u.title, link(u), ''])] : []),
-    `Find your own ballot: ${SITE_URL}/`, '', 'You asked for this on whosonmyballot.ng. It\'s put together and sent automatically each evening.',
-    'Stop these emails: {{{RESEND_UNSUBSCRIBE_URL}}}', 'Not affiliated with INEC.',
+    `Who's on my ballot? ${dayText(date)}`, ...(left ? [left] : []), '', ...(intro ? [intro, ''] : []),
+    ...full.flatMap(u => [u.title, u.text[0], ...(u.means ? [u.means] : []), `${fromText(u)}. ${link(u)}`, '']),
+    ...(rest.length ? ['More updates', '', ...rest.flatMap(u => [u.title, link(u), ''])] : []),
+    `See every candidate on your ballot: ${SITE_URL}/`, '', 'You\'re getting this because you subscribed on whosonmyballot.ng. If you see a mistake, reply to this email.',
+    'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}', 'Not affiliated with INEC.',
   ].join('\n')
-  return { subject, preview: intro, html, text }
+  return { subject, preview, html, text }
 }
 
 interface Sent { id: string, name: string, status: string, created_at: string }

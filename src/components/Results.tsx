@@ -186,5 +186,5 @@ export function WinnerRule({ id, where, section }: { id: string, where: string, 
 }
 
 export const countStarts = (r: Pick<Race, 'election'>) => `Results will appear here from ${ELECTION_DAY[r.election]}.`
-/** The promise on every results page: no figure without these (owner, 11 Nov 2026). */
-export const EVERY_FIGURE = 'Every figure will come from an official page or handle, and show its source, its time and whether it has been declared.'
+/** Where the results come from, on every results page (owner, 26 Dec 2026). */
+export const EVERY_FIGURE = 'Results will come from official pages and official handles.'

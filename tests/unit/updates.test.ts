@@ -105,7 +105,7 @@ describe('the Updates pages', () => {
     expect([r.status, r.headers.get('content-type'), r.headers.get('cache-control')]).toEqual([200, 'text/html; charset=utf-8', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400'])
     expect(page).toContain('<h1>A made-up court sits on a made-up Saturday &amp; adjourns &lt;again&gt;</h1>')
     expect(page).not.toContain('<again>')
-    expect(page).toContain('Put right at 9:30 AM, Saturday 26 December')
+    expect(page).toContain('Updated 9:30 AM, Saturday 26 December')
     expect(page).toContain('<a href="https://punchng.com/made-up/" target="_blank" rel="noopener noreferrer">')
     expect(page).toContain('<meta property="og:type" content="article"/>')
     expect(page).toContain('aria-current="true"')
@@ -117,7 +117,7 @@ describe('the Updates pages', () => {
     expect(none.status).toBe(404)
     expect(await none.text()).toContain('<meta name="robots" content="noindex"/>')
     const empty = await ask('list', {})
-    expect([empty.status, (await empty.text()).includes('The first updates are on their way.')]).toEqual([200, true])
+    expect([empty.status, (await empty.text()).includes('No updates yet.')]).toEqual([200, true])
     expect(await (await ask('latest', {})).text()).toBe('{"list":[]}')
   })
   it('says it didn’t load when GitHub is gone, and that answer is not kept', async () => {
@@ -282,13 +282,14 @@ describe('the evening email', () => {
     expect(list.map(u => u.slug)).toEqual(['a-made-up-update-about-voting', 'a-made-up-update-about-a-court'])
     const mail = eveningMail(list, '2026-12-26')
     expect(mail.subject).toBe('A made-up update about where and when to vote, and 1 more')
-    expect(mail.html).toContain('21 days to the election for President')
+    expect(mail.html).toContain('21 days to the presidential election')
     expect(mail.html.match(/\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/g)).toHaveLength(1)
-    expect(mail.text).toContain('Stop these emails: {{{RESEND_UNSUBSCRIBE_URL}}}')
+    expect(mail.text).toContain('Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}')
+    expect(mail.preview.length).toBeLessThanOrEqual(140) // its own opening, or the start of the first update
     expect(mail.html + mail.text).not.toMatch(/[\u2013\u2014]/)
     expect(mail.html).not.toContain('<again>')
     expect(eveningMail(list, '2026-12-26', { subject: 'Own words', intro: 'Good evening.' })).toMatchObject({ subject: 'Own words', preview: 'Good evening.' })
-    expect([toGo('2027-01-15'), toGo('2027-01-16'), toGo('2027-01-17'), toGo('2027-02-07')]).toEqual(['1 day to the election for President', 'Today: the election for President', '20 days to the election for Governor', ''])
+    expect([toGo('2027-01-15'), toGo('2027-01-16'), toGo('2027-01-17'), toGo('2027-02-07')]).toEqual(['1 day to the presidential election', 'Election day', '20 days to the governorship elections', ''])
     expect([dayText('2027-01-16'), timeText('2027-01-16T23:05:00Z'), daysTo('2026-12-26', '2027-01-16')]).toEqual(['Saturday 16 January', '12:05 AM', 21])
   })
   it('on a busy day gives five with their first lines, the chosen ones first, and the rest as headlines', () => {
@@ -297,9 +298,9 @@ describe('the evening email', () => {
     const mail = eveningMail(list, '2026-12-26', { top: ['made-up-update-2', 'made-up-update-7', 'made-up-update-99'] })
     expect(mail.subject).toBe('Made-up update number 2 of the day, and 8 more')
     expect([...mail.text.matchAll(/First lines of made-up update (\d)/g)].map(m => m[1])).toEqual(['2', '7', '9', '8', '6'])
-    expect([...mail.html.split('Also today')[1].matchAll(/number (\d)/g)].map(m => m[1])).toEqual(['5', '4', '3', '1'])
-    expect(mail.text.split('Also today')[1]).toContain('Made-up update number 5 of the day\nhttps://whosonmyballot.ng/updates/made-up-update-5/')
-    expect(eveningMail(list.slice(0, 7), '2026-12-26').html).not.toContain('Also today')
+    expect([...mail.html.split('More updates')[1].matchAll(/number (\d)/g)].map(m => m[1])).toEqual(['5', '4', '3', '1'])
+    expect(mail.text.split('More updates')[1]).toContain('Made-up update number 5 of the day\nhttps://whosonmyballot.ng/updates/made-up-update-5/')
+    expect(eveningMail(list.slice(0, 7), '2026-12-26').html).not.toContain('More updates')
   })
   it('leaves campaign news out of the emails of the quiet days', () => {
     const at = '2027-01-14T21:00:00+01:00'

@@ -9,7 +9,7 @@ const ONE = '/updates/a-made-up-update-about-voting/'
 const API = '**/api/subscribe/'
 
 const answers = (page: Page, status: number, said: string) => page.route(API, (r: Route) => r.fulfill({ status, json: { said } }))
-const box = (page: Page) => page.getByRole('region', { name: 'One email every evening' })
+const box = (page: Page) => page.getByRole('region', { name: 'Steady updates on the elections' })
 
 test('the list has the newest first, by day; a card opens its page wherever it is tapped, and the page says where it is from', async ({ page }) => {
   await page.goto('/updates/')
@@ -20,7 +20,7 @@ test('the list has the newest first, by day; a card opens its page wherever it i
   await page.locator('.up-first .up-text').click({ force: true }) // the headline's link lies over the whole card
   await expect(page).toHaveURL(new RegExp(`${ONE}$`))
   await expect(page.getByText('10:42 AM, Saturday 26 December')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'What it means for you' })).toBeVisible()
+  await expect(page.locator('.up-means')).toBeVisible()
   await expect(page.getByRole('link', { name: /^INEC\s*inecnigeria\.org$/ })).toHaveAttribute('href', 'https://inecnigeria.org/made-up/')
   const here = page.getByRole('link', { name: 'Election day', exact: true })
   await here.scrollIntoViewIfNeeded()
@@ -44,7 +44,7 @@ test('a shared update brings its own picture, with its headline on it', async ({
 test('an address with nothing at it says so, and is a 404', async ({ page }) => {
   const r = await page.goto('/updates/nobody-wrote-this/')
   expect(r!.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This update isn’t here')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Update not found')
   await page.getByRole('main').getByRole('link', { name: 'All updates' }).click()
   await expect(page).toHaveURL(/\/updates\/$/)
 })
@@ -60,7 +60,7 @@ test('the pages fit every screen, and the email field is large enough that a pho
   await page.goto('/updates/')
   const field = box(page).getByLabel('Your email address')
   expect(await field.evaluate(e => Number.parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16)
-  expect((await box(page).getByRole('button', { name: 'Email me' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect((await box(page).getByRole('button', { name: 'Subscribe' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
 })
 
 test('the email box sends the address once, says what happens next and empties the field', async ({ page }) => {
@@ -73,12 +73,12 @@ test('the email box sends the address once, says what happens next and empties t
   await page.goto('/updates/')
   const field = box(page).getByLabel('Your email address')
   await field.fill('ada@example.com')
-  await box(page).getByRole('button', { name: 'Email me' }).click()
+  await box(page).getByRole('button', { name: 'Subscribe' }).click()
   await expect(box(page).getByRole('button')).toBeDisabled()
   await page.keyboard.press('Enter') // pressed again while it is on its way
-  await expect(box(page).getByRole('status')).toContainText('Check your email')
+  await expect(box(page).getByRole('status')).toContainText('We’ve sent you an email')
   await expect(field).toHaveValue('')
-  await expect(box(page).getByRole('button', { name: 'Email me' })).toBeEnabled()
+  await expect(box(page).getByRole('button', { name: 'Subscribe' })).toBeEnabled()
   expect(got).toHaveLength(1)
   expect(Object.fromEntries(new URLSearchParams(got[0].body))).toEqual({ email: 'ada@example.com', website: '' })
   await expect(page).toHaveURL(/\/updates\/$/)
@@ -96,7 +96,7 @@ test('when it doesn’t go through, the address stays and the words say what to 
   await page.unroute(API)
   await page.route(API, r => r.abort())
   await field.press('Enter')
-  await expect(box(page).getByRole('button', { name: 'Email me' })).toBeEnabled()
+  await expect(box(page).getByRole('button', { name: 'Subscribe' })).toBeEnabled()
   await expect(field).toHaveValue('ada@example.com')
 })
 
@@ -129,7 +129,7 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('.up-card')).toHaveCount(30)
     await page.route(API, r => r.fulfill({ status: 303, headers: { location: '/updates/email/sent/' } }))
     await box(page).getByLabel('Your email address').fill('ada@example.com')
-    await box(page).getByRole('button', { name: 'Email me' }).click()
+    await box(page).getByRole('button', { name: 'Subscribe' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check your email')
   })
 })

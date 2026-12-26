@@ -5,7 +5,8 @@
 //   node scripts/updates.mjs list 20                         the newest 20, with their addresses
 //   node scripts/updates.mjs add new.json --publish          one update, or a list of them: { "topic", "title", "text": [..],
 //                                                            "means"?, "sources": [{ "name", "url" }], "links"?: [{ "text", "href" }] }
-//   node scripts/updates.mjs fix <address> new.json --publish    changes the fields given, and the page says when it was put right
+//   node scripts/updates.mjs fix <address> new.json --publish    changes the fields given, and the page says when it was updated
+//                                                            (--wording when only the words change and not what they say)
 //   node scripts/updates.mjs drop <address> --why "not confirmed" --publish
 //   node scripts/updates.mjs email --subject "..." --intro "..." --top "<address>, <address>" --publish
 //                                                            this evening's email: its own words, and which updates come first
@@ -128,11 +129,11 @@ function fix(slug, file, opt, now) {
   return withFiles(BRANCH, opt, (tree) => {
     const { list } = read(tree)
     const old = list.find(u => u.slug === slug) ?? stop(`There is no update at /updates/${slug}/`)
-    const u = tidy({ ...old, ...change, slug: old.slug, at: old.at, changed: now.toISOString() })
+    const u = tidy({ ...old, ...change, slug: old.slug, at: old.at, changed: opt.wording ? old.changed : now.toISOString() })
     const wrong = wrongWith(u, list.filter(o => o !== old), now, true)
     if (wrong.length) stop(`Not changed: ${old.title}`, ...wrong.map(w => `- ${w}.`))
     write(tree, list.map(o => o === old ? u : o), now)
-    return { message: `Put right: ${u.title}`, say: [`${opt.publish ? 'Put right' : 'Good to go'}: ${u.title}\n  ${SITE}/updates/${u.slug}/`], check: { address: `/updates/${u.slug}/`, has: async r => (await r.text()).includes(`Put right at ${timeText(u.changed)}`) } }
+    return { message: `Put right: ${u.title}`, say: [`${opt.publish ? 'Put right' : 'Good to go'}: ${u.title}\n  ${SITE}/updates/${u.slug}/`], check: { address: `/updates/${u.slug}/`, has: async r => (await r.text()).includes(u.title.replace(/&/g, '&amp;')) } }
   })
 }
 
@@ -175,7 +176,7 @@ const show = (n, opt) => withFiles(BRANCH, { ...opt, publish: false }, (tree) =>
 export async function main(argv, now = new Date()) {
   const { values: opt, positionals: [command, ...rest] } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { why: { type: 'string' }, subject: { type: 'string' }, intro: { type: 'string' }, top: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, again: { type: 'boolean' } },
+    options: { why: { type: 'string' }, subject: { type: 'string' }, intro: { type: 'string' }, top: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, again: { type: 'boolean' }, wording: { type: 'boolean' } },
   })
   if (opt.dir && opt.publish) stop('--dir practises and --publish puts it online: one or the other')
   if (opt.now && !opt.dir) stop('--now is for practice, with --dir')

@@ -28,7 +28,7 @@ export default function ElectionDay() {
       <JsonLd data={pageGraph('/election-day/', 'Election day: times and what to bring', [['Home', '/'], ['Election day', '/election-day/']])} />
       <section className="hero hero-plain" aria-labelledby="ed-title">
         <h1 id="ed-title">Election day</h1>
-        <p className="hero-line">{`Polls open at ${open} and close to new arrivals at ${close} WAT. What to bring, what to expect and INEC’s own tools.`}</p>
+        <p className="hero-line">{`Polls open at ${open} and close at ${close} WAT. If you’re on the queue by ${close}, you can still vote.`}</p>
         <Countdown headingLevel={2} />
       </section>
 

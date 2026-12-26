@@ -85,33 +85,31 @@ export default function About() {
 
       <h2 id="results">How results are shown</h2>
       <p>
-        Once voting ends, the Results pages carry the votes as they’re announced and published on official pages and handles: state by
-        state for President, and for Governor by local government area or for the whole state at once. No other count is used, whether
-        it’s a party’s, an agent’s, an observer group’s or a television station’s own.
+        The Results pages use votes announced or published on official pages and official handles only: state by state for President, and by
+        local government area or for the whole state for Governor. We don’t use counts from parties, agents, observers or television stations.
       </p>
       <p>
-        Each result is checked against the total read out with it, and shown with the time and the page or handle it came from. Candidates are listed by the votes announced so far, every one with the same space and the same colour.
+        We check each result against the total announced with it, and show the time and the page or handle it came from. Candidates are listed
+        by votes, with the same space and the same colour for everyone.
       </p>
       <p>
-        The votes for all of Nigeria, or for a state still coming in one LGA at a time, are added up here from those announcements. They
-        aren’t the final result: by law only INEC declares a winner, and the page says when it has. If a figure changes, or one was copied
-        wrongly, the page is put right.
+        We add up the votes for Nigeria, or for a state that comes in one LGA at a time, ourselves. That total isn’t the final result, because
+        by law only INEC declares a winner. If a figure changes or we copy one wrongly, we correct it.
       </p>
 
       <h2 id="updates">How updates are made</h2>
       <p>
-        The <a href="/updates/">Updates pages</a>
+        <a href="/updates/">Updates</a>
         {' '}
-        follow the elections through the day. Each update is a short summary, in our own words, of what official pages, television stations
-        and newspapers have published, with a link to every one it’s from. It takes an official page, or two newsrooms that report the
-        same thing, before anything goes up.
+        are short summaries of news from official pages, TV stations and newspapers, with links to the sources. Each one needs an official page,
+        or two newsrooms that report the same thing. They’re put together automatically.
       </p>
       <p>
-        They’re put together automatically, by rules that are the same for every party: no polls, no forecasts, no opinions, and nothing
-        for or against a candidate. When one is wrong it’s put right on the same page, with the time. If you see a mistake, write to
+        We treat every party the same way, and we don’t publish polls, forecasts or opinions. If you see a mistake, write to
         {' '}
         <a href={`mailto:${CORRECTIONS_EMAIL}?subject=${encodeURIComponent('A mistake in an update')}`}>{CORRECTIONS_EMAIL}</a>
-        .
+        {' '}
+        and we’ll correct it on the same page.
       </p>
 
       <h2>What this site never does</h2>
@@ -189,8 +187,8 @@ export default function About() {
         you send is kept on this site.
       </p>
       <p>
-        The second is the box for the evening email. Resend keeps the address you type and sends the emails for us. It’s used for nothing
-        else, nobody else gets it, and one tap in any of the emails takes it off the list.
+        The second is the box to subscribe to updates. Resend keeps your email address and sends the emails for us. We use it only for the
+        updates, and you can unsubscribe from any of the emails.
       </p>
       <p>
         The pages are served by Vercel, which receives each request (including your IP address) in order to deliver the page.
