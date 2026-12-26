@@ -206,7 +206,7 @@ function drop(office, stateName, opt, now) {
 function winner(office, rest, opt, now) {
   const state = office === 'governor' ? findState(rest.shift() ?? stop('Which state?')) : null
   const race = findRace(office, state)
-  const party = (rest[0] ?? '').toUpperCase()
+  const party = (rest[0] ?? '').trim().toUpperCase()
   if (party !== 'NONE' && !race.on.parties.includes(party)) stop(`${party || 'Nothing'} is not a party with a candidate for ${race.title}`)
   const d = { party, source: (opt.from ?? '').trim(), ...opt.link ? { link: opt.link.trim() } : {}, at: readTime(opt.at, now) }
   const wrong = party === 'NONE' ? [] : [...d.source ? [] : ['No source named'], ...timeProblems(d.at, race.closed, now)]

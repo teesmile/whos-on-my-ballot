@@ -237,11 +237,21 @@ describe('the function that hands out the newest figures', () => {
 describe('the form on GitHub that puts a result up (.github/workflows/results.yml)', () => {
   const form = fs.readFileSync('.github/workflows/results.yml', 'utf8')
   it('offers every state and the FCT as the site names them, and passes what is typed as data, never as a command', () => {
-    const [races, places] = [...form.matchAll(/options: \[([^\]]+)\]/g)].map(m => m[1].split(', '))
+    const [jobs, races, places] = [...form.matchAll(/options: \[([^\]]+)\]/g)].map(m => m[1].split(', '))
+    expect(jobs).toEqual(['Put figures up', 'Take figures down', 'INEC declared the winner'])
     expect(races).toEqual(['President', 'Governor'])
     expect(places).toEqual(states().map(s => s.name))
     expect(form.slice(form.indexOf('run: |'))).not.toContain('${{')
-    for (const name of ['race', 'state', 'figures', 'station', 'time', 'link', 'lga']) expect(form, name).toContain(`${name.toUpperCase()}: \${{ inputs.${name} }}`)
+    for (const name of ['what', 'race', 'state', 'figures', 'station', 'time', 'link', 'lga']) expect(form, name).toContain(`${name.toUpperCase()}: \${{ inputs.${name} }}`)
+  })
+  it('gives the tool the right command for each of its three jobs, whatever is typed', () => {
+    const steps = form.slice(form.lastIndexOf('run: |') + 7).split('\n').map(l => l.slice(10)).join('\n')
+    // node and the message to Telegram are stand-ins that only say what they were given
+    const run = (env: Record<string, string>) => execFileSync('bash', ['-e', '-c', `node() { cat > /dev/null; shift 2; printf '[%s]' "$@"; }; bash() { :; }; cd "$(mktemp -d)"; ${steps}`], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', GITHUB_STEP_SUMMARY: '/dev/null', FIGURES: '', STATION: '', TIME: '', LINK: '', LGA: '', NODE_ENV: 'test', ...env } })
+    expect(run({ WHAT: 'Put figures up', RACE: 'President', STATE: 'Akwa Ibom', FIGURES: 'AA 1', STATION: 'A "station"; $(id)', TIME: '9:42 PM' })).toBe('[put][president][Akwa Ibom][--file][-][--from=A "station"; $(id)][--at=9:42 PM][--publish]')
+    expect(run({ WHAT: 'Take figures down', RACE: 'Governor', STATE: 'Kano', LGA: 'Gaya' })).toBe('[drop][governor][Kano][--lga=Gaya][--publish]')
+    expect(run({ WHAT: 'INEC declared the winner', RACE: 'President', STATE: 'Abia', FIGURES: 'NRM' })).toBe('[winner][president][NRM][--from=INEC][--publish]')
+    expect(run({ WHAT: 'INEC declared the winner', RACE: 'Governor', STATE: 'Kano', FIGURES: 'NRM', LINK: 'https://x.y' })).toBe('[winner][governor][Kano][NRM][--from=INEC][--link=https://x.y][--publish]')
   })
 })
 
@@ -280,7 +290,7 @@ describe('the tool that puts figures up (scripts/count.mjs), on a folder', () =>
   })
   it('records INEC’s declaration, takes a state down again, and shows where things stand', () => {
     expect(run('winner', 'president', 'YP', '--from', 'INEC', ...at)).toEqual({ ok: false, out: 'YP is not a party with a candidate for President\n' })
-    expect(run('winner', 'president', 'nrm', '--from', 'INEC', '--at', '2027-01-17 21:00', ...at).ok).toBe(true)
+    expect(run('winner', 'president', ' nrm ', '--from', 'INEC', '--at', '2027-01-17 21:00', ...at).ok).toBe(true)
     expect(file('president').winner).toEqual({ party: 'NRM', source: 'INEC', at: '2027-01-17T21:00:00+01:00' })
     expect(run('drop', 'president', 'FCT', ...at).ok).toBe(true)
     expect(Object.keys(file('president').places)).toEqual(['19'])

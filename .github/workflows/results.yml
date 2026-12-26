@@ -1,10 +1,15 @@
 name: Put a result up
 # By hand, from a phone or a computer (owner, 26 Dec 2026): Actions, "Put a result up", Run workflow. It checks that the
 # figures add up and that no party is missing, puts them on the results pages within a minute, and says on Telegram what it did
-# or why it didn't. scripts/count.mjs does the work; every change is a commit on the `results` branch.
+# or why it didn't. It also takes figures down, and shows a winner once INEC has declared one. scripts/count.mjs does the work;
+# every change is a commit on the `results` branch.
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: What to do
+        type: choice
+        options: [Put figures up, Take figures down, INEC declared the winner]
       race:
         description: Race
         type: choice
@@ -14,15 +19,13 @@ on:
         type: choice
         options: [Abia, Adamawa, Akwa Ibom, Anambra, Bauchi, Bayelsa, Benue, Borno, Cross River, Delta, Ebonyi, Edo, Ekiti, Enugu, FCT, Gombe, Imo, Jigawa, Kaduna, Kano, Katsina, Kebbi, Kogi, Kwara, Lagos, Nasarawa, Niger, Ogun, Ondo, Osun, Oyo, Plateau, Rivers, Sokoto, Taraba, Yobe, Zamfara]
       figures:
-        description: "Every party and its votes, then the total: APC 1,234 ADC 1,230 (and so on) total valid 9,999"
+        description: "Every party and its votes, then the total: AA 1,234 AAC 1,230 (and so on) total valid 9,999. For a winner, only the party's letters"
         type: string
-        required: true
       station:
-        description: Station or page the figures are from
+        description: Station or page it is from
         type: string
-        required: true
       time:
-        description: When they were announced, such as 9:42 PM (leave empty for now)
+        description: When it was announced, such as 9:42 PM (leave empty for now)
         type: string
       link:
         description: Link to the video or page, if there is one
@@ -58,6 +61,7 @@ jobs:
       # What was typed reaches the script as data, never as part of a command.
       - name: Check the figures and put them up
         env:
+          WHAT: ${{ inputs.what }}
           RACE: ${{ inputs.race }}
           STATE: ${{ inputs.state }}
           FIGURES: ${{ inputs.figures }}
@@ -68,12 +72,19 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          args=(put "${RACE,,}" "$STATE" --file - "--from=$STATION" --publish)
-          [ -n "$TIME" ] && args+=("--at=$TIME")
-          [ -n "$LINK" ] && args+=("--link=$LINK")
-          [ -n "$LGA" ] && args+=("--lga=$LGA")
+          case "$WHAT" in
+            "Put figures up") args=(put "${RACE,,}" "$STATE" --file -) ;;
+            "Take figures down") args=(drop "${RACE,,}" "$STATE") ;;
+            *) args=(winner "${RACE,,}"); if [ "$RACE" = Governor ]; then args+=("$STATE"); fi; args+=("$FIGURES"); STATION="${STATION:-INEC}" ;;
+          esac
+          if [ -n "$STATION" ]; then args+=("--from=$STATION"); fi
+          if [ -n "$TIME" ]; then args+=("--at=$TIME"); fi
+          if [ -n "$LINK" ]; then args+=("--link=$LINK"); fi
+          if [ -n "$LGA" ]; then args+=("--lga=$LGA"); fi
+          args+=(--publish)
           code=0
           printf '%s' "$FIGURES" | node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/count.mjs "${args[@]}" > msg.txt || code=$?
+          if [ ! -s msg.txt ]; then echo "The run stopped before it could check anything. Nothing has changed on the site." > msg.txt; fi
           tee -a "$GITHUB_STEP_SUMMARY" < msg.txt
           bash scripts/telegram.sh msg.txt
           exit $code
