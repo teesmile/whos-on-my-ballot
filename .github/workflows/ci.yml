@@ -41,6 +41,13 @@ jobs:
             echo "apt attempt $i failed; retrying in $((i * 30)) s"; sleep $((i * 30))
           done
           exit 1
+      # The one document that isn't on INEC's site: the National Library, which has the Constitution, often doesn't answer (twice on
+      # 26 Dec 2026). With the last copy at hand, checked against the recorded hash, a run goes on without it.
+      - uses: actions/cache@v4
+        with:
+          path: pipeline/raw/docs/constitution-1999.pdf
+          key: constitution-1999-${{ hashFiles('data/generated/sources.json') }}
+          restore-keys: constitution-1999-
       # Fetch INEC's PDFs so extraction tests run against the real files (they are never committed, D-005).
       # The full `make verify-data` also needs the ~2 h polling-unit crawl and is run locally before each phase closes.
       - run: make fetch
