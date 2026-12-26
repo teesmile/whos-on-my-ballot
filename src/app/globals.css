@@ -44,8 +44,8 @@ main > p, main > .lead, main > section > p, .race-meta p { max-width: 46rem; }
    a button; every other link is a tile, a card or a tab. */
 a, a:visited { color: var(--green-strong); text-decoration: none; }
 a:hover, a:focus, a:active { text-decoration: none; }
-:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .board-tabs a, .lineup a, .card a, .wa-tile a, .credit a) { font-weight: 700; }
-:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .board-tabs a, .lineup a, .card a, .wa-tile a, .credit a):hover { color: var(--green-deep); }
+:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .board-tabs a, .lineup a, .lv a, .card a, .wa-tile a, .credit a) { font-weight: 700; }
+:is(p, dd, figcaption, li) a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result ul a, .race-tabs a, .board-tabs a, .lineup a, .lv a, .card a, .wa-tile a, .credit a):hover { color: var(--green-deep); }
 /* Focus: a clear outline for keyboard users, never an underline. */
 :focus-visible { outline: 3px solid var(--green-strong); outline-offset: 2px; border-radius: 6px; }
 .skip { position: absolute; left: -9999px; }
@@ -472,7 +472,7 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 .board { background: var(--green-night); color: #fff; border-radius: 20px; padding: 1.1rem 1rem 1.2rem; margin: 0 0 1.5rem; box-shadow: 0 8px 24px rgba(0, 61, 34, 0.22); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: end; }
 .crumbs ~ .board { margin-top: 1.25rem; }
 /* One surface with the tabs: over them by a pixel, so no hairline shows between the two at any zoom. */
-.board-tabs + .tab-panel .board, .board-tabs.is-tabs ~ .tab-panel .board { position: relative; margin-top: -1px; border-radius: 0 0 20px 20px; }
+.board-tabs + .tab-panel .board, .board-tabs.is-tabs ~ .tab-panel .board { position: relative; margin-top: -1px; border-radius: 0 0 20px 20px; clip-path: inset(0 -2.5rem -2.5rem); /* its shadow stays off the tabs */ }
 .board :focus-visible { outline-color: #fff; }
 .board p { margin: 0; }
 .board-title { margin: 0 0 0.5rem; color: #fff; font-size: 1.75rem; line-height: 1.1; font-weight: 850; }
@@ -530,6 +530,46 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 .lu-party { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 @media (min-width: 52rem) { .lineup { grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: 1.25rem 0.75rem; } .lu-name { font-size: 0.86rem; } .lu-long { margin-inline: 0; } }
 
+/* The count (owner, 26 Dec 2026): a card for everyone on the ballot, most votes first. Every bar is the same green, whoever it
+   is, on the same scale of 0 to 100 per cent. */
+.board-chips { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; }
+.board-chips span { padding: 0.25rem 0.7rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-weight: 700; font-size: 0.88rem; }
+.lv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+.lv-head h2 { margin: 0; }
+.lv-head p { margin: 0; color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
+.lv { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.lv > li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.95rem; align-items: center; align-content: start; border: 1px solid var(--line); border-radius: 16px; padding: 0.8rem 0.9rem 0.85rem 0.8rem; background: #fff; }
+.lv-pics { position: relative; grid-row: 1 / 3; margin: 0 0.35rem 0.25rem 0; }
+.lv-pics .photo { display: block; width: 56px; height: 56px; border-radius: 14px; }
+.lv-pics .logo { position: absolute; right: -9px; bottom: -5px; width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 0 2px #fff; }
+.lv-name { align-self: end; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.lv-name a, .lv-name a:visited { color: var(--fg); }
+.lv-name a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.lv-name a:focus-visible { outline: none; }
+.lv-name a:focus-visible::after { outline: 3px solid var(--green-strong); outline-offset: 2px; }
+@media (hover: hover) { .lv > li:hover { border-color: var(--green-strong); } }
+.lv-party { align-self: start; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
+.lv-n { align-self: end; text-align: right; font-size: 1.2rem; font-weight: 850; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.lv-p { align-self: start; text-align: right; font-weight: 700; color: var(--green-strong); font-variant-numeric: tabular-nums; }
+.lv-bar { grid-column: 1 / -1; appearance: none; display: block; width: 100%; height: 10px; margin-top: 0.6rem; border: 0; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
+.lv-bar::-webkit-progress-bar { background: var(--line-soft); }
+.lv-bar::-webkit-progress-value { background: var(--green); border-radius: 999px; }
+.lv-bar::-moz-progress-bar { background: var(--green); border-radius: 999px; }
+.lv-q { grid-column: 1 / -1; margin-top: 0.45rem; font-size: 0.88rem; color: var(--muted); }
+.lv-q b { color: var(--fg); }
+.lv-won { grid-column: 1 / -1; justify-self: start; margin-top: 0.6rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--accent); color: var(--green-night); font-weight: 800; font-size: 0.88rem; }
+.lv-from { margin: 1rem 0 1.5rem; }
+.lv-from summary { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0.7rem 1.2rem; border: 2px solid var(--green-strong); border-radius: var(--radius); background: var(--bg); font-weight: 700; line-height: 1.2; color: var(--green-deep); text-align: center; cursor: pointer; }
+.lv-from summary::-webkit-details-marker { display: none; }
+.lv-from summary:hover { background: var(--panel); }
+.lv-from[open] summary { margin-bottom: 0.5rem; }
+.lv-from ul { list-style: none; margin: 0; padding: 0; }
+.lv-from li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line-soft); font-size: 0.95rem; }
+.lv-from li span { color: var(--muted); }
+.lv-from [data-votes], .lv-from [data-at] { text-align: right; font-variant-numeric: tabular-nums; }
+.tiles a small { display: block; color: var(--green-strong); font-weight: 700; font-size: 0.8rem; }
+@media (min-width: 52rem) { .lv { grid-template-columns: 1fr 1fr; gap: 0.9rem; } .lv-pics .photo { width: 64px; height: 64px; } .lv-n { font-size: 1.4rem; } .lv-from summary { width: fit-content; } .lv-from ul { columns: 2; column-gap: 2.5rem; } .lv-from li { break-inside: avoid; } }
+
 /* What the Constitution asks of a winner: two tests, side by side where there is room. */
 .rule-both { list-style: none; margin: 0.75rem 0 0.5rem; padding: 0; display: grid; gap: 0.75rem; }
 .rule-both li { display: flex; align-items: center; gap: 0.9rem; font-weight: 700; }
@@ -564,7 +604,7 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
   .clock-box:nth-child(4) { animation-delay: 0.44s; }
   .clock-box:first-child { animation-delay: 0.26s; }
   /* As the visitor scrolls, cards, tiles and panels rise 48px and fade in from nothing as they come into view (owner
-     feedback, 11 Nov 2026: clearly visible). motion.js marks what is still below the screen and lets each one go as it
+     feedback, 11 Nov 2026: clearly visible). The motion script marks what is still below the screen and lets each one go as it
      appears, in every browser, so the entrance plays the same way everywhere and always finishes: nothing is ever left
      part-faded at the edge of the screen while the visitor is still (that would drop text below AA contrast, D-066).
      Without the script everything is simply shown. Only opacity and transform move, so nothing shifts the layout. */

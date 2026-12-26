@@ -10,10 +10,12 @@
  *   [data-share]            share a race: the phone's share menu, with a picture of the race drawn here when it can take files
  *   [data-copy]             copy a page's link to the clipboard
  *   [data-clock]            the countdown to the next election day in Nigerian time (no live announcements)
- *   [data-board]            a results board: how long is left, and the state the visitor picks on its map (board.ts)
- * It also runs the scroll-in motion (motion.ts); pages without any of the above load motion.js alone.
- * Privacy (D-015): the only network request is GET /data/pu/<SS>.json, a fixed per-state file. What the visitor
- * types is matched in memory, never sent, never stored, and never put in a URL (fragments aren't sent to servers).
+ *   [data-board]            a results board: how long is left, the count as it comes in, and the place the visitor picks
+ *                           (board.ts)
+ * It also runs the scroll-in motion (motion.ts); pages without any of the above load the motion script alone.
+ * Privacy (D-015): the only network requests are GET /data/pu/<SS>.json, a fixed per-state file, and, on the results pages
+ * once voting has ended, GET /api/results/<race>/, the same for everyone. What the visitor types is matched in memory, never
+ * sent, never stored, and never put in a URL (fragments aren't sent to servers).
  */
 import { setupBoard } from './board'
 import { motion, tapFeedback } from './motion'

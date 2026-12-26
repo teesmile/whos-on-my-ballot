@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { ballotPath, febBallotPath, slug, type StateSearchData } from './core'
+import { hasFigures, type RaceCount, type StatesIn } from './count'
 import { placeName } from './names'
 import { NATIONAL, type PhotoData } from './photo-form'
 import { plainDashes } from './plain'
@@ -484,5 +485,22 @@ export interface ElectionDayData {
   steps_source_id: string
 }
 export const electionDay = () => read<ElectionDayData>('election-day.json')
+
+/**
+ * The figures a page is published with (data/results, copied from the `results` branch once a count is over, or during it):
+ * they show without JavaScript, and the page script brings anything newer. No file, no figures: null.
+ */
+const countFile = (name: string): unknown => {
+  const file = path.join(process.cwd(), 'data', 'results', `${name}.json`)
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
+}
+export const raceCount = (name: string): RaceCount | null => {
+  const rc = countFile(name) as RaceCount | null
+  return hasFigures(rc) ? rc : null
+}
+export const statesIn = (): StatesIn | null => {
+  const s = countFile('governor') as StatesIn | null
+  return s && Object.keys(s.states).length ? s : null
+}
 
 export { slug }

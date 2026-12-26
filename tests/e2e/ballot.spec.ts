@@ -774,7 +774,7 @@ test('with motion on, everything that fades in on scroll ends fully opaque and i
     const height = await page.evaluate(() => document.documentElement.scrollHeight)
     for (let y = 0; y < height; y += 300) {
       await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y)
-      // motion.js plays a 0.7 s entrance as each one appears
+      // the motion script plays a 0.7 s entrance as each one appears
       await page.waitForTimeout(900)
       // anything wholly inside the screen and below the sticky bars has finished its entrance
       const half = await page.evaluate(() => [...document.querySelectorAll('.card, .panel, .link-list > li, .timeline > li, .sources > li')].filter((e) => {

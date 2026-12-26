@@ -2,6 +2,7 @@
  * Checks over the built site in out/ (run `pnpm build` first). They read the real HTML and JSON files the
  * browser would get, and compare them with the pipeline's data.
  */
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -281,8 +282,8 @@ describe('every page', () => {
       expect(s, f).toContain('Not affiliated with INEC.')
       const scripts = [...s.matchAll(/<script\b[^>]*>/g)].map(m => m[0])
       // our own modules (one per page: the others include the motion fallback; the photo page has its own) and structured data
-      const own = f === path.join(OUT, 'send-photo', 'index.html') ? ['/send-photo.js'] : ['/lookup.js', '/motion.js']
-      expect(scripts.every(t => t === '<script type="application/ld+json">' || own.some(src => t === `<script type="module" src="${src}">`)), f).toBe(true)
+      const own = f === path.join(OUT, 'send-photo', 'index.html') ? /^<script type="module" src="\/send-photo-[0-9a-f]{10}\.js">$/ : /^<script type="module" src="\/(?:lookup|motion)-[0-9a-f]{10}\.js">$/
+      expect(scripts.every(t => t === '<script type="application/ld+json">' || own.test(t)), f).toBe(true)
       expect(scripts.filter(t => t.includes('src=')).length, f).toBe(1)
       // only links (a href) and the canonical address may point off-site; nothing the page loads may
       for (const m of s.matchAll(/<(?:link|img|script|iframe|source)\b[^>]*\b(?:href|src)="([^"]+)"/g)) {
@@ -330,6 +331,24 @@ describe('every page', () => {
   })
 })
 
+describe('what a phone keeps between pages (owner, 26 Dec 2026)', () => {
+  it('each script is named after what is in it and kept for good; the icons are kept for a week', () => {
+    const { headers } = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { headers: { source: string, headers: { key: string, value: string }[] }[] }
+    const kept = (file: string) => headers.filter(h => new RegExp(`^${h.source.replace(/:\w+(?=\()/g, '').replace(/\.(?=\w+$)/, '\\.')}$`).test(file)).flatMap(h => h.headers).find(h => h.key === 'Cache-Control')?.value
+    const scripts = fs.readdirSync(OUT).filter(f => f.endsWith('.js')).sort()
+    expect(scripts.map(f => f.replace(/-[0-9a-f]{10}\.js$/, ''))).toEqual(['lookup', 'motion', 'send-photo'])
+    for (const f of scripts) {
+      expect(f).toContain(createHash('sha256').update(fs.readFileSync(path.join(OUT, f))).digest('hex').slice(0, 10))
+      expect(kept(`/${f}`), f).toBe('public, max-age=31536000, immutable')
+    }
+    for (const f of ['icon.svg', 'favicon.ico', 'apple-icon.png', 'manifest.webmanifest']) {
+      expect(fs.existsSync(path.join(OUT, f)), f).toBe(true)
+      expect(kept(`/${f}`), f).toBe('public, max-age=604800, stale-while-revalidate=2592000')
+    }
+    expect(kept('/results/')).toBeUndefined() // a page is always asked for again, so a change shows at once
+  })
+})
+
 describe('results before there are any (owner, 25 Dec 2026)', () => {
   const page = html('results')
   const govs = febRaces().filter(x => x.office === 'governor')
@@ -338,6 +357,15 @@ describe('results before there are any (owner, 25 Dec 2026)', () => {
     expect(page).toContain('Results for President will appear here from 16 January 2027, and for Governor from 6 February 2027.')
     expect(page).toContain('Every figure will show its source, its time and whether INEC has declared it.')
     expect(page).not.toMatch(/live count|\bvotes?:? \d|\d%/i)
+  })
+  it('holds the rows for the count, hidden and empty, and never says anyone has been declared', () => {
+    for (const p of [page, html('results/governor/kano')]) {
+      expect(p.match(/<section class="count"[^>]* hidden="">/g)).toHaveLength(1)
+      const rows = [...p.matchAll(/<li data-party="[^"]+">([\s\S]*?)<\/li>/g)].map(m => m[1])
+      expect(rows.length).toBeGreaterThan(10)
+      for (const r of rows) expect(r).toMatch(/<span class="lv-n" data-votes="true"><\/span>[\s\S]*<span class="lv-p" data-percent="true"><\/span>[\s\S]*<span class="lv-won" data-won="true" hidden=""><\/span>/)
+      expect(p).not.toMatch(/declared the winner|leading|ahead/i)
+    }
   })
   it('draws every state and the FCT on both maps, all alike: none is in, none has a colour of its own', () => {
     const maps = [...page.matchAll(/<svg class="map"[\s\S]*?<\/svg>/g)].map(m => m[0])

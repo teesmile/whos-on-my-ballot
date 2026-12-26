@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 
+import { Count, STATES } from '@/components/Count'
 import { JsonLd } from '@/components/JsonLd'
 import { EVERY_FIGURE, LineUp, ResultsBoard, StatePicker, StatesMap, WinnerRule } from '@/components/Results'
 import { slug } from '@/lib/core'
-import { febRaces, presidentialRace, states } from '@/lib/data'
+import { boardText, leadText, type Stage, statesText } from '@/lib/count-text'
+import { febRaces, presidentialRace, raceCount, states, statesIn } from '@/lib/data'
 import { pageGraph, pageMeta } from '@/lib/seo'
 import { ELECTION_DAY } from '@/lib/share'
 
@@ -21,12 +23,23 @@ export default function ResultsPage() {
   const govs = febRaces().filter(r => r.office === 'governor').sort((a, b) => (a.state ?? '').localeCompare(b.state ?? ''))
   const all = states()
   const govPage = (state: string) => `/results/governor/${slug(state)}/`
-  const govLinks = Object.fromEntries(govs.map(r => [all.find(s => s.name === r.state)!.code, govPage(r.state ?? '')]))
+  const code = (state: string | null) => all.find(s => s.name === state)!.code
+  const govLinks = Object.fromEntries(govs.map(r => [code(r.state), govPage(r.state ?? '')]))
+  const [presPlaces, govPlaces] = [`${all.length} states`, `${govs.length} states`]
+  // Figures the page is published with; until then both are null and the boards count the days.
+  const count = raceCount('president')
+  const come = statesIn()
+  const govText = come && statesText(come, govPlaces)
+  const stage: { president: Stage, governor: Stage } = {
+    president: count ? count.winner ? 'declared' : 'counting' : 'before',
+    governor: govText ? govText.title === 'Declared' ? 'declared' : 'counting' : 'before',
+  }
+  const presLit = Object.keys(count?.places ?? {})
   return (
     <>
       <JsonLd data={pageGraph('/results/', TITLE, [['Home', '/'], ['Results', '/results/']])} />
       <h1>Results</h1>
-      <p className="lead">{`Results for President will appear here from ${ELECTION_DAY['jan-2027']}, and for Governor from ${ELECTION_DAY['feb-2027']}.`}</p>
+      <p className="lead" data-lead={JSON.stringify(stage)}>{leadText(stage.president, stage.governor)}</p>
 
       <nav aria-label="Results" className="board-tabs" data-tabs>
         <ul>
@@ -44,29 +57,39 @@ export default function ResultsPage() {
 
       <div className="tab-panel" id="president">
         <ResultsBoard
-          id="president" title="President" r={pres} places={`${all.length} states`}
+          id="president" title="President" r={pres} places={presPlaces} feed="president" text={count && boardText(count, presPlaces)}
           waiting={`Each state lights up as its result comes in. ${EVERY_FIGURE}`}
-          map={<StatesMap label={`Map of Nigeria. No state has a result yet: 0 of ${all.length}.`} />}
+          map={<StatesMap label="Map of Nigeria. Each state lights up when its result is in." lit={presLit} />}
         >
-          <StatePicker govs={govs} />
+          <StatePicker govs={govs} counting={!!count} />
         </ResultsBoard>
-        <section className="on-ballot" aria-labelledby="president-ballot">
-          <h2 id="president-ballot">On the ballot for President</h2>
-          <LineUp r={pres} />
-        </section>
+        <Count id="president" r={pres} whole="All of Nigeria" places={all} unit={STATES} rc={count} />
+        {!count && (
+          <section className="on-ballot" aria-labelledby="president-ballot">
+            <h2 id="president-ballot">On the ballot for President</h2>
+            <LineUp r={pres} />
+          </section>
+        )}
         <WinnerRule id="president" where="the states and the FCT" section="section 134(2)" />
       </div>
 
       <div className="tab-panel" id="governor">
         <ResultsBoard
-          id="governor" title="Governor" r={govs[0]} places={`${govs.length} states`}
+          id="governor" title="Governor" r={govs[0]} places={govPlaces} feed="governor" text={govText}
           waiting={`${govs.length} states choose a governor on this day. Pick one on the map or in the list to open its page.`}
-          map={<StatesMap label="" links={govLinks} />}
+          map={<StatesMap label="" links={govLinks} lit={Object.keys(come?.states ?? {})} />}
         />
         <section aria-labelledby="governor-states">
           <h2 id="governor-states">Pick a state</h2>
           <ul className="link-list tiles">
-            {govs.map(r => <li key={r.id}><a href={govPage(r.state ?? '')}>{r.name}</a></li>)}
+            {govs.map(r => (
+              <li key={r.id}>
+                <a href={govPage(r.state ?? '')}>
+                  {r.name}
+                  <small data-result={code(r.state)} hidden={!come?.states[code(r.state)]}>Result in</small>
+                </a>
+              </li>
+            ))}
           </ul>
         </section>
         <WinnerRule id="governor" where="the state’s local government areas" section="section 179(2)" />

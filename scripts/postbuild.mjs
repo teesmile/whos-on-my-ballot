@@ -1,10 +1,12 @@
 // After `next build`: turn the export into plain HTML plus one small module (decision D-022).
-// 1. Bundle src/client/lookup.ts to out/lookup.js, the photo page's script to out/send-photo.js, and the scroll-in motion alone
-//    to out/motion.js (D-066).
-// 2. Remove every framework <script> and script preload from the HTML; add lookup.js only where a page has [data-lookup],
-//    [data-copy] or [data-countdown], send-photo.js to the photo page, and motion.js to every other page (the others include it).
+// 1. Bundle src/client/lookup.ts to out/lookup-<hash>.js, the photo page's script to out/send-photo-<hash>.js, and the
+//    scroll-in motion alone to out/motion-<hash>.js (D-066). The name changes with what is in the file, so a phone keeps its
+//    copy for good (vercel.json) and does not ask for it again on every page.
+// 2. Remove every framework <script> and script preload from the HTML; add the lookup script only where a page has [data-lookup],
+//    [data-copy] or [data-countdown], the photo page's own to it, and motion to every other page (the others include it).
 // 3. Delete the framework's JS files and RSC payloads (.txt), which nothing references any more. CSS stays.
 // 4. Fail if any HTML still loads any other script (structured-data blocks are data and stay).
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -12,17 +14,23 @@ import { build } from 'esbuild'
 
 const OUT = path.resolve('out')
 
-for (const [entry, out] of [['src/client/lookup.ts', 'lookup.js'], ['src/client/send-photo.ts', 'send-photo.js'], ['src/client/motion-page.ts', 'motion.js']]) {
-  await build({
+/** The address of each script, by its plain name. */
+const script = {}
+for (const [entry, name] of [['src/client/lookup.ts', 'lookup'], ['src/client/send-photo.ts', 'send-photo'], ['src/client/motion-page.ts', 'motion']]) {
+  const made = await build({
     entryPoints: [entry],
     bundle: true,
     minify: true,
     format: 'esm',
     target: 'es2020',
-    outfile: path.join(OUT, out),
+    write: false,
     legalComments: 'none',
   })
+  const code = made.outputFiles[0].contents
+  script[name] = `/${name}-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`
+  fs.writeFileSync(path.join(OUT, script[name]), code)
 }
+const tag = name => `<script type="module" src="${script[name]}"></script>`
 
 function* walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -59,10 +67,11 @@ for (const file of walk(OUT)) {
     html = html.replace(`<a href="${section}" class="site-nav">`, `<a href="${section}" class="site-nav" aria-current="${current}">`)
   }
   if (file === path.join(OUT, 'index.html')) html = html.replace('<a href="/" class="site-nav site-nav-home">', '<a href="/" class="site-nav site-nav-home" aria-current="page">')
-  if (html.includes('data-photo-form')) html = html.replace('</body>', '<script type="module" src="/send-photo.js"></script></body>')
-  else if (html.includes('data-clock=') || html.includes('data-share=') || html.includes('data-tabs') || html.includes('data-board=') || html.includes('data-lookup=') || html.includes('data-copy=')) html = html.replace('</body>', '<script type="module" src="/lookup.js"></script></body>')
-  else html = html.replace('</body>', '<script type="module" src="/motion.js"></script></body>')
-  const left = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !s.includes('src="/lookup.js"') && !s.includes('src="/motion.js"') && !s.includes('src="/send-photo.js"') && s !== '<script type="application/ld+json">')
+  if (html.includes('data-photo-form')) html = html.replace('</body>', `${tag('send-photo')}</body>`)
+  else if (html.includes('data-clock=') || html.includes('data-share=') || html.includes('data-tabs') || html.includes('data-board=') || html.includes('data-lookup=') || html.includes('data-copy=')) html = html.replace('</body>', `${tag('lookup')}</body>`)
+  else html = html.replace('</body>', `${tag('motion')}</body>`)
+  const ours = Object.values(script)
+  const left = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !ours.some(src => s.includes(`src="${src}"`)) && s !== '<script type="application/ld+json">')
   if (left.length) throw new Error(`${file} still has scripts: ${left.join(' ')}`)
   if (/\/_next\/static\/[^"']+\.js/.test(html)) throw new Error(`${file} still references framework JS`)
   fs.writeFileSync(file, html)
@@ -75,4 +84,4 @@ for (const file of walk(path.join(OUT, '_next'))) {
     removedJs++
   }
 }
-console.log(`postbuild: ${pages} pages stripped of framework JS, ${removedJs} framework JS files and ${removedTxt} RSC payloads removed, lookup.js ${fs.statSync(path.join(OUT, 'lookup.js')).size} bytes, send-photo.js ${fs.statSync(path.join(OUT, 'send-photo.js')).size} bytes, motion.js ${fs.statSync(path.join(OUT, 'motion.js')).size} bytes`)
+console.log(`postbuild: ${pages} pages stripped of framework JS, ${removedJs} framework JS files and ${removedTxt} RSC payloads removed, ${Object.values(script).map(src => `${src.slice(1)} ${fs.statSync(path.join(OUT, src)).size} bytes`).join(', ')}`)

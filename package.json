@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "size": "node scripts/size-check.mjs",
     "lighthouse": "node scripts/lighthouse.mjs",
-    "check-links": "node scripts/check-links.mjs"
+    "check-links": "node scripts/check-links.mjs",
+    "count": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/count.mjs"
   },
   "dependencies": {
     "next": "16.4.5",

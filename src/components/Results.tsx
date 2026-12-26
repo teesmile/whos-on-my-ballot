@@ -1,4 +1,5 @@
 import { slug } from '@/lib/core'
+import type { BoardText } from '@/lib/count-text'
 import { electionDay, groupOf, type Race, sheetFor, source, states } from '@/lib/data'
 import { formatDay, formatTime } from '@/lib/election'
 import { ELECTION_DAY, ELECTION_ISO, NO_CANDIDATE } from '@/lib/share'
@@ -6,6 +7,7 @@ import { candidatePath } from '@/lib/site'
 import { MAP_BOX, STATE_SHAPES, STATE_SHAPES_LARGE } from '@/lib/state-shapes'
 
 import { CardPhoto, PartyLogo } from './Candidate'
+import type { Place } from './Count'
 import { REST_LABEL } from './RaceSection'
 
 /**
@@ -13,45 +15,54 @@ import { REST_LABEL } from './RaceSection'
  * Nigeria on it, or the state itself on a governorship page, and it fills in as each result comes. Until there is a figure
  * the board says how long is left, and under it are the people on the ballot and what the Constitution asks of a winner.
  * No figure is shown before there is a real one. A shape is either waiting or in: never a party's colour, never shaded by
- * who is ahead.
+ * who is ahead. `feed` names the race's results file, which the page script reads once voting has ended; `text` is what the
+ * board says when the page is published with figures already on it.
  */
-export function ResultsBoard({ id, title, titled = false, r, places, waiting, map, children }: { id: string, title: string, titled?: boolean, r: Pick<Race, 'election'>, places: string, waiting: string, map: React.ReactNode, children?: React.ReactNode }) {
+export function ResultsBoard({ id, title, titled = false, r, places, waiting, map, feed, text, children }: { id: string, title: string, titled?: boolean, r: Pick<Race, 'election'>, places: string, waiting: string, map: React.ReactNode, feed: string, text: BoardText | null, children?: React.ReactNode }) {
   const { hours } = electionDay()
   const date = ELECTION_ISO[r.election]
   const [weekday, ...day] = formatDay(date).split(' ')
   return (
-    <section className="board" aria-labelledby={`${id}-title`} data-board={JSON.stringify({ date, open: hours.open, close: hours.close, places })}>
+    <section className="board" aria-labelledby={`${id}-title`} data-board={JSON.stringify({ date, open: hours.open, close: hours.close, places, feed })}>
       <div className="board-what">
         {/* Seen only when nothing above the board already says it: a tab, or the page's own heading. */}
         <h2 id={`${id}-title`} className={titled ? 'visually-hidden' : 'board-title'}>{title}</h2>
-        <p className="board-day">
-          {weekday}
-          {' '}
-          <span>{day.join(' ')}</span>
+        <p className="board-day" data-title>
+          {text ? text.title : (
+            <>
+              {weekday}
+              {' '}
+              <span>{day.join(' ')}</span>
+            </>
+          )}
         </p>
-        <p className="board-hours">{`Polls open ${formatTime(hours.open)} to ${formatTime(hours.close)}`}</p>
+        <p className="board-hours" data-when>{text ? text.when : `Polls open ${formatTime(hours.open)} to ${formatTime(hours.close)}`}</p>
       </div>
       {/* Filled in by the page script; without it the date says when. */}
-      <p className="board-left" data-left hidden>
-        <strong />
-        <span />
+      <p className={text && !/^\d+$/.test(text.big) ? 'board-left is-word' : 'board-left'} data-left hidden={!text}>
+        <strong>{text?.big}</strong>
+        <span>{text?.small}</span>
       </p>
       <div className="board-map">{map}</div>
       <div className="board-foot">
-        <p className="board-wait" data-waiting>{waiting}</p>
+        <p className="board-wait" data-waiting hidden={!!text}>{waiting}</p>
+        <p className="board-chips" data-chips hidden={!text}>{text?.chips.map(c => <span key={c}>{c}</span>)}</p>
         {children}
       </div>
     </section>
   )
 }
 
-/** Every state and the FCT. With `links`, a state that has a page opens it; the same links are in the list under the board. */
-export function StatesMap({ label, links }: { label: string, links?: Record<string, string> }) {
+/**
+ * Every state and the FCT. With `links`, a state that has a page opens it; the same links are in the list under the board.
+ * `lit` are the codes of those with a result.
+ */
+export function StatesMap({ label, links, lit = [] }: { label: string, links?: Record<string, string>, lit?: string[] }) {
   const a11y = links ? { 'aria-hidden': true } : { 'role': 'img', 'aria-label': label }
   return (
     <svg className="map" viewBox={`0 0 ${MAP_BOX[0]} ${MAP_BOX[1]}`} focusable="false" {...a11y}>
       {states().map((s) => {
-        const shape = <path key={s.code} d={STATE_SHAPES[s.code]} data-state={s.code}><title>{s.name}</title></path>
+        const shape = <path key={s.code} d={STATE_SHAPES[s.code]} data-state={s.code} data-in={lit.includes(s.code) ? '' : undefined}><title>{s.name}</title></path>
         return links?.[s.code] ? <a key={s.code} href={links[s.code]} tabIndex={-1}>{shape}</a> : shape
       })}
     </svg>
@@ -59,7 +70,7 @@ export function StatesMap({ label, links }: { label: string, links?: Record<stri
 }
 
 /** One state's own shape, as large as its box allows. */
-export function StateShape({ code, name }: { code: string, name: string }) {
+export function StateShape({ code, name, lit = false }: { code: string, name: string, lit?: boolean }) {
   const d = STATE_SHAPES_LARGE[code]
   let x = 0
   let y = 0
@@ -77,23 +88,37 @@ export function StateShape({ code, name }: { code: string, name: string }) {
   }
   return (
     <svg className="map map-one" viewBox={`${left} ${top} ${right - left} ${bottom - top}`} focusable="false" role="img" aria-label={`The shape of ${name}`}>
-      <path d={d} data-state={code} />
+      <path d={d} data-state={code} data-in={lit ? '' : undefined} />
     </svg>
   )
 }
 
-/** Picks a state on the map and says what it votes for. The map's own shapes do the same when tapped. */
-export function StatePicker({ govs }: { govs: Race[] }) {
+/** Picks a state on the map and says what it votes for, or how it voted. The map's own shapes do the same when tapped. */
+export function StatePicker({ govs, counting }: { govs: Race[], counting: boolean }) {
   const gov = new Map(govs.map(g => [g.state ?? '', `/results/governor/${slug(g.state ?? '')}/`]))
   return (
     <div className="board-pick js-only" data-board-pick>
       <label htmlFor="your-state">Your state</label>
       <select id="your-state" defaultValue="">
-        <option value="" disabled>Choose your state</option>
+        <option value="" disabled={!counting} data-all="All of Nigeria">{counting ? 'All of Nigeria' : 'Choose your state'}</option>
         {states().map(s => <option key={s.code} value={s.code} data-gov={gov.get(s.name) ?? ''}>{s.name}</option>)}
       </select>
       <div role="status" className="board-said" data-said />
       <p className="board-go" hidden><a className="btn btn-light" href="/results/">Governorship page</a></p>
+    </div>
+  )
+}
+
+/** On a governorship page, once figures come by local government area: picks one of them. */
+export function LgaPicker({ name, lgas, counting }: { name: string, lgas: Place[], counting: boolean }) {
+  return (
+    <div className="board-pick js-only" data-board-pick hidden={!counting}>
+      <label htmlFor="your-lga">Local government area</label>
+      <select id="your-lga" defaultValue="">
+        <option value="" data-all={`All of ${name}`}>{`All of ${name}`}</option>
+        {lgas.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
+      </select>
+      <div role="status" className="board-said" data-said />
     </div>
   )
 }
