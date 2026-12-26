@@ -694,7 +694,14 @@ test('no link is ever underlined, at rest, on hover or on focus; links in text a
     // a link inside a sentence is bold green; no link anywhere carries an arrow (owner feedback, 11 Nov 2026)
     const inText = await page.evaluate(() => [...document.querySelectorAll('main p:not(.credit) a:not(.btn, .ref), main ul:not([class]) > li a:not([data-tab])')].filter(a => a.getClientRects().length).map(a => getComputedStyle(a).fontWeight))
     for (const w of inText) expect(Number(w), path).toBeGreaterThanOrEqual(700)
-    const arrows = await page.evaluate(() => [...document.querySelectorAll('a')].filter(a => ['::before', '::after'].some(p => !['none', 'normal'].includes(getComputedStyle(a, p).content)) || a.querySelector('svg.ext')).map(a => a.textContent))
+    // an empty layer that draws nothing is no arrow: it makes a whole card on the Results page one link
+    const arrows = await page.evaluate(() => {
+      const draws = (a: Element, layer: string) => {
+        const s = getComputedStyle(a, layer)
+        return !['none', 'normal'].includes(s.content) && (s.content !== '""' || s.backgroundImage !== 'none' || s.maskImage !== 'none' || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderRightWidth) > 0)
+      }
+      return [...document.querySelectorAll('a')].filter(a => draws(a, '::before') || draws(a, '::after') || a.querySelector('svg.ext')).map(a => a.textContent)
+    })
     expect(arrows, path).toEqual([])
   }
 })

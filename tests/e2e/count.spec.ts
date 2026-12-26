@@ -162,8 +162,9 @@ test('a page in the background asks for nothing, and asks at once when it is loo
   await look(false)
   await expect.poll(() => asked.length).toBe(2)
   await look(false) // straight away again: once is enough
-  await page.clock.runFor(60 * 60_000) // an hour: a quarter of it every minute, then every three
-  expect(asked.length).toBeGreaterThan(25)
+  await page.clock.runFor(60 * 60_000) // an hour in a moment: the first quarter of it every minute, then every three
+  await expect.poll(() => asked.length).toBeGreaterThan(28) // the last of them are still on their way when the hour is over
+  await page.waitForTimeout(300)
   expect(asked.length).toBeLessThan(35)
 })
 
