@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { forgetSegment } from '../../src/lib/resend'
 import { makeToken, plainAddress, readToken, subscribe } from '../../src/lib/subscribe'
 import { dayText, daysTo, isNewsroom, isOfficial, problemsOf, timeText, type Update, type Updates } from '../../src/lib/updates'
-import { updatesPage } from '../../src/lib/updates-feed'
+import { updatesFile, updatesPage } from '../../src/lib/updates-feed'
 import { feedXml, fill, latestJson, listPage, MARK, onePage, sitemapXml } from '../../src/lib/updates-html'
 import { eveningMail, sendEvening, todays, toGo } from '../../src/lib/updates-mail'
 
@@ -79,7 +79,11 @@ const github = (files: Record<string, unknown>) => vi.fn<typeof fetch>(async (u)
   const name = path.basename(String(u))
   return name in files ? new Response(JSON.stringify(files[name])) : new Response('', { status: 404 })
 })
-const ask = (what: string, files: Record<string, unknown> = { 'updates.json': DATA }) => updatesPage(new Request(`https://x/api/updates?page=${what}`), frame, github(files), NOW)
+/** A fresh start each time: the reader keeps what it read for a while. */
+const ask = (what: string, files: Record<string, unknown> = { 'updates.json': DATA }) => {
+  updatesFile.forget()
+  return updatesPage(new Request(`https://x/api/updates?page=${what}`), frame, github(files), NOW)
+}
 
 describe('the Updates pages', () => {
   it('list the newest first, by day, 30 to a page, and only the newest is larger', async () => {
@@ -117,9 +121,32 @@ describe('the Updates pages', () => {
   })
   it('says it didn’t load when GitHub is gone, and that answer is not kept', async () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    updatesFile.forget()
     const r = await updatesPage(new Request('https://x/api/updates?page=list'), frame, vi.fn<typeof fetch>(async () => { throw new Error('down') }), NOW)
     expect([r.status, r.headers.get('cache-control'), (await r.text()).includes('The updates didn’t load.')]).toEqual([503, 'no-store', true])
     quiet.mockRestore()
+  })
+  it('goes on with the last copy it had when GitHub stops answering, and asks for the newest at most every 15 seconds', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.useFakeTimers()
+    updatesFile.forget()
+    try {
+      const get = github({ 'updates.json': DATA })
+      const page = (from: typeof fetch) => updatesPage(new Request('https://x/api/updates?page=latest'), frame, from, NOW)
+      await page(get)
+      await page(get)
+      expect(get).toHaveBeenCalledTimes(2) // the commit and the file, once
+      vi.advanceTimersByTime(15_000)
+      await page(get)
+      expect(get.mock.calls.length).toBeGreaterThan(2)
+      vi.advanceTimersByTime(60_000)
+      const r = await page(vi.fn<typeof fetch>(async () => new Response('', { status: 429 })))
+      expect([r.status, (await r.json() as { list: object[] }).list.length]).toEqual([200, 4])
+    }
+    finally {
+      vi.useRealTimers()
+      quiet.mockRestore()
+    }
   })
   it('the home page gets the newest four, the feed fifty, and the sitemap every one with news tags on the last two days', () => {
     expect((JSON.parse(latestJson(DATA)) as { list: { href: string }[] }).list.map(u => u.href)[0]).toBe('/updates/a-made-up-update-about-voting/')
@@ -218,7 +245,10 @@ describe('the email box', () => {
 describe('the evening email', () => {
   beforeEach(() => forgetSegment())
   const EVENING = new Date('2026-12-26T20:12:00+01:00')
-  const run = (s: ReturnType<typeof service>, now = EVENING, files: Record<string, unknown> = { 'updates.json': DATA }) => sendEvening(KEY, github(files), s.send, now).then(async r => (await r.json() as { what: string }).what)
+  const run = (s: ReturnType<typeof service>, now = EVENING, files: Record<string, unknown> = { 'updates.json': DATA }) => {
+    updatesFile.forget()
+    return sendEvening(KEY, github(files), s.send, now).then(async r => (await r.json() as { what: string }).what)
+  }
   it('has what went up since the evening before, in the site’s own words, with each reader’s way out', () => {
     const list = todays(DATA, '2026-12-26')
     expect(list.map(u => u.slug)).toEqual(['a-made-up-update-about-voting', 'a-made-up-update-about-a-court'])

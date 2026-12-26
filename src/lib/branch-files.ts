@@ -25,23 +25,50 @@ async function read(get: typeof fetch, at: string, file: string): Promise<string
   return text
 }
 
-/** A reader for one branch. It keeps the files of the newest commit in memory, and falls back to the branch by name, at most
- *  five minutes old. It throws when neither way works. */
-export function branchFiles(branch: string): (get: typeof fetch, file: string) => Promise<string> {
-  let last: { commit: string, files: Map<string, string> } = { commit: '', files: new Map() }
-  return async (get, file) => {
+export interface Reader {
+  (get: typeof fetch, file: string): Promise<string>
+  /** Starts again with nothing in memory, for the tests. */
+  forget: () => void
+}
+
+/**
+ * A reader for one branch. It keeps the files of the newest commit in memory and asks which commit is the newest each time, or
+ * at most once in `hold` milliseconds. When that way fails it reads the branch by name, at most five minutes old. When GitHub
+ * doesn't answer at all it throws, or gives the last copy it had if `old` ones will do: news may be an hour old, a count may not.
+ */
+export function branchFiles(branch: string, { hold = 0, old = false }: { hold?: number, old?: boolean } = {}): Reader {
+  let commit = ''
+  let asked = 0
+  let files = new Map<string, string>()
+  const had = new Map<string, string>()
+  const reader = async (get: typeof fetch, file: string) => {
     try {
-      const commit = await newest(get, branch)
-      if (commit !== last.commit) last = { commit, files: new Map() }
-      const kept = last.files.get(file)
+      const now = Date.now()
+      if (!commit || now - asked >= hold) {
+        const newer = await newest(get, branch)
+        if (newer !== commit) files = new Map()
+        commit = newer
+        asked = now
+      }
+      const at = commit
+      const kept = files.get(file)
       if (kept !== undefined) return kept
-      const text = await read(get, commit, file)
-      if (last.commit === commit) last.files.set(file, text)
+      const text = await read(get, at, file)
+      if (commit === at) files.set(file, text)
+      had.set(file, text)
       return text
     }
     catch (e) {
       console.error(`${branch}:`, e instanceof Error ? e.message : e)
     }
-    return read(get, branch, file)
+    try {
+      return await read(get, branch, file)
+    }
+    catch (e) {
+      const last = had.get(file)
+      if (!old || last === undefined) throw e
+      return last
+    }
   }
+  return Object.assign(reader, { forget: () => { commit = ''; asked = 0; files = new Map(); had.clear() } })
 }

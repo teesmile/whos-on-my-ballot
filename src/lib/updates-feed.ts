@@ -5,10 +5,10 @@ import { feedXml, fill, type Filled, latestJson, listPage, nonePage, onePage, si
 /**
  * Answers for everything under /updates/ (owner, 26 Dec 2026): the list, each update, the feed, the sitemap, and the newest
  * four for the home page's card. It reads updates.json from the repository's `updates` branch and puts it into the page's
- * frame, which was built with the site. Vercel keeps each answer for a minute and gives the last good one if GitHub stops
- * answering. api/updates.ts runs it as a Vercel Function; no platform import here, so the tests can call it directly.
+ * frame, which was built with the site. Vercel keeps each answer for a minute, and the reader keeps the last good copy in case
+ * GitHub stops answering. api/updates.ts runs it as a Vercel Function; no platform import here, so the tests can call it directly.
  */
-export const updatesFile = branchFiles('updates')
+export const updatesFile = branchFiles('updates', { hold: 15_000, old: true })
 const KEEP = 'public, max-age=0, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400'
 
 const answer = (body: string, type: string, status = 200, cache = KEEP) => new Response(body, { status, headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': cache } })
