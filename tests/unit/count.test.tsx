@@ -25,7 +25,7 @@ const figures = (over: Partial<Figures> = {}): Figures => ({ votes: made(), sour
 const total = validVotes({ votes: made() })
 
 describe('a set of figures is kept only when it is whole and adds up', () => {
-  const check = (f: Figures, valid: number | undefined = validVotes(f)) => problems(f, valid, on, CLOSED, NOW)
+  const check = (f: Figures, valid = validVotes(f), cast?: number) => problems(f, { valid, cast }, on, CLOSED, NOW)
   it('passes with every party that has a candidate, 0 votes included', () => {
     expect(on.unnamed).toEqual(['A']) // INEC lists this ticket without a candidate: it may be left out, or have a figure
     expect(check(figures())).toEqual([])
@@ -41,7 +41,12 @@ describe('a set of figures is kept only when it is whole and adds up', () => {
   it('compares the sum with the total read out, and says how far apart they are', () => {
     expect(check(figures(), total + 100)).toEqual([`The votes add up to ${total.toLocaleString('en-GB')} and the total read out is ${(total + 100).toLocaleString('en-GB')}: 100 short`])
     expect(check(figures(), total - 1)[0]).toMatch(/: 1 over$/)
-    expect(problems(figures(), undefined, on, CLOSED, NOW)).toEqual(['No total of valid votes to check the figures against'])
+    expect(problems(figures(), {}, on, CLOSED, NOW)).toEqual(['No total of valid votes to check the figures against'])
+    expect(check(figures({ rejected: 90 }), total, total + 90)).toEqual([])
+    expect(check(figures({ rejected: 90 }), total, total + 91)).toEqual([`With the rejected votes they make ${(total + 90).toLocaleString('en-GB')} and the total read out is ${(total + 91).toLocaleString('en-GB')}: 1 short`])
+    // INEC itself has read out totals that don't match; those can go up only when that is said out loud
+    expect(problems(figures({ rejected: 90 }), { valid: total + 10, cast: 5 }, on, CLOSED, NOW, true)).toEqual([])
+    expect(problems(figures({ source: '' }), { valid: total + 10 }, on, CLOSED, NOW, true)).toEqual(['No station or page named'])
   })
   it('refuses more votes than voters, a part of a vote, and nothing but zeros', () => {
     expect(check(figures({ rejected: 10, accredited: total + 9 }))[0]).toMatch(/^More votes .* than accredited voters/)
@@ -68,6 +73,20 @@ describe('figures as people type or paste them', () => {
     const forms = [(p: string) => `${p} ${want[p]}`, (p: string) => `${p.toLowerCase()} - ${want[p].toLocaleString('en-GB')}`, (p: string) => `${p} (${want[p]}) votes;`, (p: string) => `${p} \u2013 ${want[p].toLocaleString('en-GB').replaceAll(',', ' ')},`]
     for (const form of forms) expect(readFigures([...all].reverse().map(form).join(' '), ballot), form('APC')).toEqual({ votes: want, problems: [] })
     expect(Object.keys(readFigures([...all].reverse().map(forms[0]).join(' '), ballot).votes)).toEqual(all) // kept in ballot order
+  })
+  it('reads results the way news sites print them', () => {
+    // the shapes are from pages about the 2023 election, the numbers are made up by the rule above
+    const v = made(1234)
+    const sum = validVotes({ votes: v })
+    const names = { 'Accord': 'A', 'Action Alliance': 'AA', 'Labour Party': 'LP' }
+    const list = (f: (p: string, x: number) => string, by: string) => all.map(p => f(p, v[p])).join(by)
+    const want = { votes: v, valid: sum, rejected: 900, cast: sum + 900, accredited: sum + 1000, registered: 9_000_000, problems: [] }
+    const c = (x: number) => x.toLocaleString('en-GB')
+    expect(readFigures(`Jigawa state Total no of registered voters 9000000 Total no of accredited voters ${sum + 1000} Total valid votes ${sum} Total no of rejected votes 900 Total votes cast ${c(sum + 900)} Cancelled votes 52846 Scores by Political PARTIES A 450 ${list((p, x) => `${p} ${x}`, ' ')}`, ballot, names, ['Jigawa']))
+      .toEqual({ ...want, votes: { A: 450, ...v }, cancelled: 52846 })
+    expect(readFigures(`Registered voters:9000000 Accredited voters -${sum + 1000} ${list((p, x) => `${p}-${x}`, ' ')} Valid votes -${sum} Rejected votes-:900 Total vote cast-${sum + 900}.`, ballot)).toEqual(want)
+    expect(readFigures(`Accord \u2013 69, Action Alliance \u2013 ${v.AA}, ${list((p, x) => p === 'AA' ? '' : p === 'LP' ? `Labour Party \u2013 ${c(x)}` : `${p}\u2013 ${c(x)}`, ', ')} and total number of valid votes was ${c(sum)}`, ballot, names)).toEqual({ votes: { A: 69, ...v }, valid: sum, problems: [] })
+    expect(readFigures(`${list((p, x) => `${p} polled ${c(x).replace(',', ', ')} votes`, '\n')}\nVotes cast : ${c(sum + 900)}\nVotes rejected: 900\nValid votes ${c(sum)}`, ballot)).toEqual({ votes: v, valid: sum, rejected: 900, cast: sum + 900, problems: [] })
   })
   it('never takes one party for another: AA is not A, AAC is not AA, YPP is not YP', () => {
     expect(readFigures('A 1 AA 2 AAC 3 AP 9', ['A', 'AA', 'AAC'])).toEqual({ votes: { A: 1, AA: 2, AAC: 3 }, problems: ['Not understood: AP 9'] })
@@ -285,8 +304,11 @@ describe('the tool that puts figures up (scripts/count.mjs), on a folder', () =>
     const bad = run('put', 'president', 'Kano', `${typed(made())}0`, '--from', 'A station', ...at)
     expect(bad.ok).toBe(false)
     expect(bad.out).toMatch(/^Not kept: President, Kano\.\n- The votes add up to 1,710 and the total read out is 17,100: 15,390 short\.\n$/)
+    // the same figures, when INEC itself read out a total that doesn't match
+    const odd = run('put', 'president', 'Kano', `${typed(fixed)}0`, '--from', 'A station', '--as-announced', ...at)
+    expect(odd.out).toMatch(/^President, Kano: 1,720 valid votes for 18 parties, from A station\. Kept as announced \(the total read out was 17,200, and the votes add up to 1,720\)\./)
     expect(run('put', 'president', 'Kanno', typed(made()), '--from', 'x', ...at)).toEqual({ ok: false, out: 'No state called Kanno. There is Kaduna, Kano, Katsina.\n' })
-    expect(file('president')).toEqual(before)
+    expect(file('president').places).toEqual(before.places)
   })
   it('records INEC’s declaration, takes a state down again, and shows where things stand', () => {
     expect(run('winner', 'president', 'YP', '--from', 'INEC', ...at)).toEqual({ ok: false, out: 'YP is not a party with a candidate for President\n' })

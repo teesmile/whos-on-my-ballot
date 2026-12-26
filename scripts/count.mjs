@@ -12,7 +12,8 @@
 // Nothing is kept without --publish, which commits, pushes and waits until the site has it. --dir <folder> practises instead,
 // on files in a folder (serve them with RESULTS_DIR=<folder> pnpm start), with --now to pretend it is another moment. --link
 // gives the page or video the figures are from; --file reads them from a file ("-" for what is piped in). Times are Nigerian:
-// 21:42, "9:42 PM", "17 Jan 21:42" or a full date.
+// 21:42, "9:42 PM", "17 Jan 21:42" or a full date. --as-announced lets through totals that don't match the votes, only for when
+// INEC itself read them out that way; the commit then says so.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -57,6 +58,7 @@ function findRace(office, state) {
     title: office === 'president' ? 'President' : `Governor of ${placeName(state.name)}`,
     closed: new Date(`${o.date}T${hours.close}:00+01:00`),
     order: byBallot.map(c => c.party),
+    names: Object.fromEntries(byBallot.filter(c => c.party_name).map(c => [c.party_name, c.party])),
     on: { parties: byBallot.filter(c => c.candidate.name).map(c => c.party), unnamed: byBallot.filter(c => !c.candidate.name).map(c => c.party) },
   }
 }
@@ -160,14 +162,16 @@ function put(office, stateName, text, opt, now) {
   const lga = opt.lga && findLga(state, opt.lga)
   const code = office === 'president' ? state.code : lga?.code
   const where = lga ? `${placeName(lga.name)} LGA` : office === 'president' ? placeName(state.name) : 'the whole state'
-  const read = readFigures(text, race.order)
+  const read = readFigures(text, race.order, race.names, [state.name, ...lga ? [lga.name, 'LGA'] : []])
   const f = { votes: read.votes }
   for (const k of ['rejected', 'accredited', 'registered']) if (read[k] !== undefined) f[k] = read[k]
   f.source = (opt.from ?? '').trim()
   if (opt.link) f.link = opt.link.trim()
   f.at = readTime(opt.at, now)
-  const wrong = [...read.problems, ...problems(f, read.valid, race.on, race.closed, now)]
+  const wrong = [...read.problems, ...problems(f, read, race.on, race.closed, now, opt['as-announced'])]
   if (wrong.length) stop(`Not kept: ${race.title}, ${where}.`, ...wrong.map(w => `- ${w}.`))
+  const sum = validVotes(f)
+  const odd = read.valid !== sum ? ` (the total read out was ${n(read.valid)}, and the votes add up to ${n(sum)})` : ''
   return withFiles(opt, (tree) => {
     const rc = load(tree, race.key)
     const was = code ? rc.places[code] : rc.whole
@@ -177,9 +181,9 @@ function put(office, stateName, text, opt, now) {
     save(tree, race, rc, now)
     const changed = was ? race.order.filter(p => was.votes[p] !== f.votes[p]).map(p => `${p} ${n(was.votes[p] ?? 0)} -> ${n(f.votes[p] ?? 0)}`) : []
     return {
-      race, rc, message: `${race.title}: ${where}${was ? ' corrected' : ''}, from ${f.source}`,
+      race, rc, message: `${race.title}: ${where}${was ? ' corrected' : ''}, from ${f.source}${odd}`,
       say: [
-        `${race.title}, ${where}: ${n(validVotes(f))} valid votes for ${Object.keys(f.votes).length} parties, from ${f.source}. They add up.`,
+        `${race.title}, ${where}: ${n(sum)} valid votes for ${Object.keys(f.votes).length} parties, from ${f.source}. ${odd ? `Kept as announced${odd}.` : 'They add up.'}`,
         ...was ? [changed.length ? `It replaces the earlier figures: ${changed.join(', ')}.` : 'The votes are the same as before.'] : [],
         ...code ? [`${Object.keys(rc.places).length} in so far.`] : [],
       ],
@@ -252,7 +256,7 @@ async function waitForSite(key, updated) {
 export async function main(argv, now = new Date()) {
   const { values: opt, positionals } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { from: { type: 'string' }, link: { type: 'string' }, at: { type: 'string' }, lga: { type: 'string' }, why: { type: 'string' }, file: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' } },
+    options: { from: { type: 'string' }, link: { type: 'string' }, at: { type: 'string' }, lga: { type: 'string' }, why: { type: 'string' }, file: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, 'as-announced': { type: 'boolean' } },
   })
   const [command, office, ...rest] = positionals
   if (opt.dir && opt.publish) stop('--dir practises and --publish puts it online: one or the other')

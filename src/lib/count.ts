@@ -65,21 +65,37 @@ export const hasFigures = (rc: RaceCount | null | undefined): rc is RaceCount =>
 
 // ---------------------------------------------------------------- figures typed or pasted
 
-const NUMBER = String.raw`\d{1,3}(?:[ ,.'\u00a0\u202f]\d{3})+(?!\d)|\d+`
-const EXTRA = { valid: 'total valid votes|valid votes|total valid|valid', rejected: 'rejected votes|rejected', accredited: 'accredited voters|accredited', registered: 'registered voters|registered' } as const
+/** 512400, "512,400", "512 400", "512.400" and, as some sites print it, "512, 400". */
+const NUMBER = String.raw`\d{1,3}(?:(?:[,.'\u00a0\u202f]\s?|\s)\d{3})+(?!\d)|\d+`
+const COUNT_OF = String.raw`(?:total\s+)?(?:(?:no\.?|number)\s+of\s+)?`
+const EXTRA = {
+  valid: String.raw`valid(?:\s+votes)?`,
+  rejected: String.raw`rejected(?:\s+votes)?|votes\s+rejected`,
+  cast: String.raw`votes?\s+cast`,
+  accredited: String.raw`accredited(?:\s+voters)?`,
+  registered: String.raw`registered(?:\s+voters)?`,
+  cancelled: String.raw`cancelled(?:\s+votes)?`,
+} as const
 type Extra = keyof typeof EXTRA
+const EXTRAS = Object.keys(EXTRA) as Extra[]
+/** What may stand between a label and its number: "APC: 1", "APC (1)", "APC polled 1", "valid votes was 1". */
+const BETWEEN = String.raw`(?:[\s:=(.)\-\u2013\u2014]|(?:was|were|is|are|polled|scored|got|has|had|with)\b)*`
+const FILLER = /\b(?:votes?|and|total|polled|scored|scores?|by|political|part(?:y|ies)|state|results?|the|of|number|no)\b/gi
+const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export interface Read { votes: Record<string, number>, valid?: number, rejected?: number, accredited?: number, registered?: number, problems: string[] }
+export type Read = { votes: Record<string, number>, problems: string[] } & { [K in Extra]?: number }
 
 /**
- * Reads "APC 512,400 ADC: 431,877 ... total valid votes 1,119,466 rejected 21,000", on one line or many, in any order. Anything
- * it can't place is a problem rather than a guess, and so is a party given twice.
+ * Reads "APC 512,400 ADC: 431,877 ... total valid votes 1,119,466 rejected 21,000", typed or as news sites print it, on one
+ * line or many, in any order. `names` are other names for a party ("Accord" for A) and `skip` words that mean nothing here,
+ * such as the state's own name. Anything it can't place is a problem rather than a guess, and so is a party given twice.
  */
-export function readFigures(text: string, parties: string[]): Read {
+export function readFigures(text: string, parties: string[], names: Record<string, string> = {}, skip: string[] = []): Read {
   const out: Read = { votes: {}, problems: [] }
-  const byLength = [...parties].sort((a, b) => b.length - a.length)
-  const labels = [...Object.values(EXTRA), ...byLength].join('|')
-  const re = new RegExp(String.raw`(?<![A-Za-z0-9])(${labels})(?![A-Za-z0-9])[\s:=(.\-\u2013\u2014]*(${NUMBER})\)?`, 'gi')
+  const byLength = (list: string[]) => [...list].sort((a, b) => b.length - a.length).map(escape)
+  const labels = [...EXTRAS.map(k => `${COUNT_OF}(?:${EXTRA[k]})`), ...byLength(Object.keys(names)), ...byLength(parties)].join('|')
+  const re = new RegExp(`(?<![A-Za-z0-9])(${labels})(?![A-Za-z0-9])${BETWEEN}(${NUMBER})\\)?`, 'gi')
+  const party = new Map([...Object.entries(names), ...parties.map(p => [p, p])].map(([k, v]) => [k.toLowerCase(), v]))
   const given = new Map<string, number>()
   let rest = ''
   let from = 0
@@ -87,16 +103,16 @@ export function readFigures(text: string, parties: string[]): Read {
     rest += ` ${text.slice(from, m.index)}`
     from = m.index + m[0].length
     const n = Number(m[2].replace(/\D/g, ''))
-    const label = m[1].toLowerCase()
-    const key = (Object.keys(EXTRA) as Extra[]).find(k => EXTRA[k].split('|').includes(label)) ?? parties.find(p => p.toLowerCase() === label)!
+    const key = party.get(m[1].toLowerCase()) ?? EXTRAS.find(k => new RegExp(`^${COUNT_OF}(?:${EXTRA[k]})$`, 'i').test(m[1]))!
     if (given.has(key) && given.get(key) !== n) out.problems.push(`${m[1]} is there twice: ${given.get(key)} and ${n}`)
     given.set(key, n)
   }
   rest += ` ${text.slice(from)}`
-  const left = rest.replace(/\b(votes?|and|total|polled|scored)\b/gi, ' ').replace(/[\s,;:.|/()*&+\-\u2013\u2014\u2022]+/g, ' ').trim()
+  for (const w of [...Object.keys(names), ...skip]) rest = rest.replace(new RegExp(`(?<![A-Za-z0-9])${escape(w)}(?![A-Za-z0-9])`, 'gi'), ' ')
+  const left = rest.replace(FILLER, ' ').replace(/[\s,;:.|/()*&+\-\u2013\u2014\u2022]+/g, ' ').trim()
   if (left) out.problems.push(`Not understood: ${left.slice(0, 80)}`)
   for (const p of parties) if (given.has(p)) out.votes[p] = given.get(p)!
-  for (const k of Object.keys(EXTRA) as Extra[]) if (given.has(k)) out[k] = given.get(k)
+  for (const k of EXTRAS) if (given.has(k)) out[k] = given.get(k)
   return out
 }
 
@@ -106,10 +122,11 @@ const join = (list: string[]) => list.length > 1 ? `${list.slice(0, -1).join(', 
 const n = (x: number) => x.toLocaleString('en-GB')
 
 /**
- * Everything wrong with a set of figures, in words; an empty list means it can go up. `valid` is the total read out with
- * them: without it nothing shows that a figure was heard or typed wrong, so it is needed. `closed` is when voting ended.
+ * Everything wrong with a set of figures, in words; an empty list means it can go up. `read` holds the totals read out with
+ * them: without the valid votes nothing shows that a figure was heard or typed wrong, so that one is needed. `closed` is when
+ * voting ended. `asAnnounced` lets totals through that don't match, for when INEC itself read them out that way.
  */
-export function problems(f: Figures, valid: number | undefined, on: OnBallot, closed: Date, now: Date): string[] {
+export function problems(f: Figures, read: { valid?: number, cast?: number }, on: OnBallot, closed: Date, now: Date, asAnnounced = false): string[] {
   const out: string[] = []
   const missing = on.parties.filter(p => f.votes[p] === undefined)
   if (missing.length) out.push(`No figure for ${join(missing)}`)
@@ -120,9 +137,13 @@ export function problems(f: Figures, valid: number | undefined, on: OnBallot, cl
   }
   const sum = validVotes(f)
   if (sum === 0) out.push('Every figure is 0')
-  if (valid === undefined) out.push('No total of valid votes to check the figures against')
-  else if (valid !== sum) out.push(`The votes add up to ${n(sum)} and the total read out is ${n(valid)}: ${n(Math.abs(valid - sum))} ${valid > sum ? 'short' : 'over'}`)
   const cast = sum + (f.rejected ?? 0)
+  const compare = (what: string, made: number, said: number) => {
+    if (made !== said && !asAnnounced) out.push(`${what} ${n(made)} and the total read out is ${n(said)}: ${n(Math.abs(said - made))} ${said > made ? 'short' : 'over'}`)
+  }
+  if (read.valid === undefined) out.push('No total of valid votes to check the figures against')
+  else compare('The votes add up to', sum, read.valid)
+  if (read.cast !== undefined && f.rejected !== undefined && read.valid === sum) compare('With the rejected votes they make', cast, read.cast)
   if (f.accredited !== undefined && cast > f.accredited) out.push(`More votes (${n(cast)}) than accredited voters (${n(f.accredited)})`)
   if (f.registered !== undefined && Math.max(cast, f.accredited ?? 0) > f.registered) out.push(`More voters than are registered (${n(f.registered)})`)
   if (!f.source.trim()) out.push('No station or page named')
