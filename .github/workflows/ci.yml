@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # by hand, for a branch with no pull request, such as a batch of new photos
 
 permissions:
   contents: read

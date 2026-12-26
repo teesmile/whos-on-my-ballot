@@ -27,6 +27,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("logos", help="download each party's logo from INEC's /parties page and write the optimised files (network)")
     sub.add_parser("photos", help="download the candidate photos listed in data/overrides/photos.yaml and check their hashes (network)")
     sub.add_parser("assets", help="build the logo sprite and photo crops from stored originals (offline)")
+    sub.add_parser("photos-update", help="build the sent-in photos that are new, take off the ones no longer listed, leave the rest as they are (offline)")
+    t = sub.add_parser("sent", help="look at photos people sent us: crops, notes and contact sheets; with --add, put the approved ones on the site (offline)")
+    t.add_argument("folder", help="a folder or a zip of pictures named after candidate IDs, with sources.csv if there is one")
+    t.add_argument("--add", metavar="WHICH", help='"all", or sheet numbers or IDs, such as 1-12,15')
+    t.add_argument("--except", dest="leave", default="", metavar="WHICH", help="numbers or IDs to leave out of --add")
+    t.add_argument("--approved", metavar="DATE", help="the day the owner approved the faces, needed with --add")
     sub.add_parser("watch", help="re-read INEC's pages; exit 3 if anything the site uses changed, 75 if INEC did not answer")
     sub.add_parser("keep-ready", help="finish the crawls and copies a rebuild needs before INEC changes anything (polite, resumable; network)")
     d = sub.add_parser("inec-diff", help="compare a previous copy of data/generated/races with the current one; write the summary and decision (offline)")
@@ -113,6 +119,22 @@ def _run(args: argparse.Namespace) -> int:
         fetch()
     elif args.cmd == "assets":
         _assets()
+    elif args.cmd == "photos-update":
+        from .photos import update_photos
+
+        update_photos()
+    elif args.cmd == "sent":
+        from pathlib import Path
+
+        from .sent import add, folder_of, review
+
+        folder = folder_of(Path(args.folder).expanduser())
+        if not args.add:
+            review(folder)
+        elif not args.approved:
+            raise SystemExit("--add needs --approved: the day the owner approved the faces")
+        else:
+            add(folder, args.add, args.leave, args.approved)
     elif args.cmd == "inec-diff":
         import json
         from pathlib import Path

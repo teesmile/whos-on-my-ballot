@@ -209,6 +209,56 @@ def build_sprite(photo_cells: dict[str, object], log=print) -> dict:
     return sprite
 
 
+def update_race_images(races: dict[str, list[str]], photo_files: dict[str, Path], log=print) -> None:
+    """Rebuilds only these races' images (`races` maps a race to the candidates its image shows), from files already in the
+    repo: the logos' larger copies and the photos' page copies, both well above the size drawn here. Every other image stays
+    byte for byte as it is. A governorship race left with no photo goes back to the logos alone."""
+    import io
+
+    from PIL import Image
+
+    def fitted(path: Path, box: int) -> Image.Image:
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            k = box / max(im.size)
+            return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+
+    manifest, sprite = json.loads(MANIFEST.read_text()), json.loads(SPRITE.read_text())
+    n = len(sprite["logos"])
+    logo_row = Image.new("RGB", (SIZE * n, SIZE), "white")
+    for acronym, i in sprite["logos"].items():
+        logo = fitted(GENERATED_DIR / manifest[acronym]["full"], SIZE - 2 * PAD)
+        logo_row.paste(logo, (SIZE * i + (SIZE - logo.width) // 2, (SIZE - logo.height) // 2))
+    before = {sprite["file"], *(s["file"] for s in sprite["sheets"].values())}
+    for race_id, ids in races.items():
+        ids = sorted(ids)
+        if not ids and race_id != PRESIDENT_RACE:
+            sprite["sheets"].pop(race_id, None)
+            continue
+        width, height = max(SIZE * n, PHOTO_SIZE * len(ids)), SIZE + (PHOTO_SIZE if ids else 0)
+        image = Image.new("RGB", (width, height), "white")
+        image.paste(logo_row, (0, 0))
+        for i, cid in enumerate(ids):
+            with Image.open(photo_files[cid]) as im:
+                image.paste(im.convert("RGB").resize((PHOTO_SIZE, PHOTO_SIZE), Image.LANCZOS), (PHOTO_SIZE * i, SIZE))
+        buf = io.BytesIO()
+        image.save(buf, "WEBP", quality=QUALITY, method=6)
+        digest = _sha256(buf.getvalue())
+        name = f"{'sprite' if race_id == PRESIDENT_RACE else 'sheet'}-{digest[:10]}.webp"
+        (LOGO_DIR / name).write_bytes(buf.getvalue())
+        built = {"file": f"logos/{name}", "width": width, "height": height, "bytes": len(buf.getvalue()), "sha256": digest,
+                 "photos": {cid: i for i, cid in enumerate(ids)}}
+        if race_id == PRESIDENT_RACE:
+            sprite.update(built)
+        else:
+            sprite["sheets"][race_id] = built
+        log(f"{race_id}: {len(ids)} photos, {len(buf.getvalue())} bytes -> {name}")
+    sprite["sheets"] = dict(sorted(sprite["sheets"].items()))
+    for old in before - {sprite["file"], *(s["file"] for s in sprite["sheets"].values())}:
+        (GENERATED_DIR / old).unlink(missing_ok=True)
+    SPRITE.write_text(json.dumps(sprite, indent=1) + "\n")
+
+
 def check_logos(parties_on_ballots: set[str]) -> list[str]:
     """Errors if any party on a ballot lacks a logo, or a built file is missing or changed: all parties or none."""
     if not MANIFEST.exists() or not SPRITE.exists():
