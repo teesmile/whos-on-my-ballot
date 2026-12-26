@@ -667,9 +667,10 @@ describe('updates (owner, 26 Dec 2026)', () => {
     expect(fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8')).toContain('Sitemap: https://whosonmyballot.ng/updates/sitemap.xml')
     expect(fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')).not.toContain('/updates/')
   })
-  it('the email box works as a plain form, says what the address is for, and its three pages are not for search engines', () => {
+  it('the email box works as a plain form, says nothing about when we send, and its three pages are not for search engines', () => {
     expect(frame).toContain('<form data-subscribe="true" action="/api/subscribe/" method="post">')
-    expect(frame).toContain('We use your address for nothing else.')
+    expect(frame).toContain('Steady updates on the elections')
+    expect(frame).not.toMatch(/evening|8 PM/i) // no word on when they go out (owner, 26 Dec 2026)
     for (const state of ['sent', 'on', 'again']) expect(html(`updates/email/${state}`), state).toContain('<meta name="robots" content="noindex"/>')
     expect(html('about')).toContain('<h2 id="updates">How updates are made</h2>')
   })

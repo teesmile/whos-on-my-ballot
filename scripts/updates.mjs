@@ -90,7 +90,7 @@ const curly = t => t.replace(/(^|[\s([])"/g, '$1“').replace(/"/g, '”').repla
 /** The fields in one order, whatever order they were typed in, and nothing else. */
 function tidy(u) {
   const words = { ...u, title: curly(u.title ?? ''), text: (u.text ?? []).map(curly), ...u.means ? { means: curly(u.means) } : {}, ...u.links ? { links: u.links.map(l => ({ text: curly(l.text ?? ''), href: l.href })) } : {} }
-  return Object.fromEntries(FIELDS.filter(k => words[k] !== undefined && !(k === 'links' && !words[k].length)).map(k => [k, words[k]]))
+  return Object.fromEntries(FIELDS.filter(k => words[k] !== undefined && !((k === 'means' || k === 'links') && !words[k]?.length)).map(k => [k, words[k]]))
 }
 
 function wrongWith(u, list, now, again) {
