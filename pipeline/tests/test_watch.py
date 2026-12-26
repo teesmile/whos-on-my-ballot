@@ -160,6 +160,14 @@ def test_a_change_on_another_site_is_still_reported(fake_inec):
     assert f"constitution-1999: changed at {LIBRARY}" in (tmp / "summary.md").read_text()
 
 
+def test_only_a_cited_document_on_another_site_can_be_left_out_of_the_checks():
+    from ballot_pipeline.fetch import only_cited
+
+    assert only_cited({"id": "constitution-1999", "kind": "reference", "url": LIBRARY})
+    assert not only_cited({"id": "workbook", "kind": "workbook", "url": "https://web.archive.org/web/2026id_/https://inecnigeria.org/a.xls"})
+    assert not only_cited({"id": "act", "kind": "reference", "url": "https://www.inecnigeria.org/documents/act.pdf"})
+
+
 def test_one_inec_address_that_does_not_answer_leaves_the_rest_checked(fake_inec):
     pages, reads, doc_url, tmp = fake_inec
     pages[doc_url] = urllib.error.HTTPError(doc_url, 504, "Gateway Time-out", None, None)

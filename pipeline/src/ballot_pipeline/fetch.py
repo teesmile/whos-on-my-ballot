@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import urllib.parse
 from datetime import UTC, datetime
@@ -79,6 +80,12 @@ def _outside(doc: dict, rec: dict | None, log) -> bytes | None:
         return None
 
 
+def only_cited(doc: dict) -> bool:
+    """A document on another site that the site only links to, such as the National Library's 1999 Constitution. Nothing reads
+    its file, so GitHub's checks (FOR_TESTS) go on without it: that site didn't answer three of them on 26 Dec 2026."""
+    return doc.get("kind") == "reference" and not on_inec(doc["url"])
+
+
 def fetch_all(log=print) -> list[dict]:
     reg = yaml.safe_load(SOURCES_YAML.read_text())
     on_record = recorded_sources()
@@ -109,6 +116,10 @@ def fetch_all(log=print) -> list[dict]:
             log(f"fetched {source_id}")
 
     for doc in reg["documents"]:
+        if os.environ.get("FOR_TESTS") and only_cited(doc) and doc["id"] in on_record:
+            records.append(on_record[doc["id"]])
+            log(f"left out {doc['id']}: no test reads it")
+            continue
         body = get(doc["url"]) if on_inec(doc["url"]) else _outside(doc, on_record.get(doc["id"]), log)
         if body is None:
             records.append(on_record[doc["id"]])

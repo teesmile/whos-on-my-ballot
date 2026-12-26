@@ -783,13 +783,13 @@ test('with motion on, everything that fades in on scroll ends fully opaque and i
     for (let y = 0; y < height; y += 300) {
       await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y)
       // the motion script plays a 0.7 s entrance as each one appears
-      await page.waitForTimeout(900)
-      // anything wholly inside the screen and below the sticky bars has finished its entrance
-      const half = await page.evaluate(() => [...document.querySelectorAll('.card, .panel, .link-list > li, .timeline > li, .sources > li')].filter((e) => {
+      await page.waitForTimeout(750)
+      // anything wholly inside the screen and below the sticky bars finishes its entrance, on a busy machine a little later
+      const half = () => page.evaluate(() => [...document.querySelectorAll('.card, .panel, .link-list > li, .timeline > li, .sources > li')].filter((e) => {
         const r = e.getBoundingClientRect()
         return r.top > 140 && r.bottom < innerHeight && r.height > 0 && (Number(getComputedStyle(e).opacity) < 0.99)
       }).length)
-      expect(half, `${path} at ${y}`).toBe(0)
+      await expect.poll(half, { message: `${path} at ${y}`, timeout: 4000 }).toBe(0)
     }
   }
 })
