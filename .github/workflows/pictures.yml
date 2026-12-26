@@ -1,0 +1,36 @@
+name: Fetch the pictures
+# After a change to pictures.json: brings the new pictures from Wikimedia Commons, with their authors and licences.
+on:
+  push:
+    branches: [updates]
+    paths: [pictures.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pictures
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: updates
+      - name: Fetch
+        id: fetch
+        continue-on-error: true
+        run: node pictures.mjs
+      - name: Keep them
+        run: |
+          git config user.name teesmile
+          git config user.email 191696523+teesmile@users.noreply.github.com
+          git add pictures pictures.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Pictures from Wikimedia Commons"
+          for i in 1 2 3 4 5; do git push -q origin HEAD:updates && exit 0; git pull -q --rebase origin updates; done
+          exit 1
+      - if: steps.fetch.outcome == 'failure'
+        run: exit 1
