@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { build } from 'esbuild'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { forgetSegment } from '../../src/lib/resend'
@@ -388,4 +389,27 @@ it('every address the functions answer is in vercel.json, with the evening email
     .toEqual(['/api/updates?page=list', '/api/updates?page=feed', '/api/updates?page=sitemap', '/api/updates-picture?slug=:slug', '/api/updates?page=:slug', '/api/updates?page=latest', '/api/subscribe', '/api/updates-email'])
   expect(v.crons).toEqual([{ path: '/api/updates-email/', schedule: '0 19 * * *' }])
   expect([v.functions['api/updates.ts'].includeFiles, v.functions['api/updates-picture.ts'].includeFiles]).toEqual(['frames/**', 'src/assets/fonts/*.ttf'])
+})
+
+// Vercel compiles our functions to CommonJS, import() included, and its Node refuses to require an ES module (26 Dec 2026: the
+// pictures worked everywhere but there).
+it('every function loads the way Vercel runs it, and the picture is drawn there', async () => {
+  const dir = path.resolve('node_modules/.cache/functions-test')
+  fs.rmSync(dir, { recursive: true, force: true })
+  const ts = (folder: string) => fs.readdirSync(folder).filter(f => f.endsWith('.ts')).map(f => `${folder}/${f}`)
+  const api = ts('api')
+  await build({ entryPoints: [...api, ...ts('src/lib')], outdir: dir, outbase: '.', format: 'cjs', platform: 'node', supported: { 'dynamic-import': false }, logLevel: 'silent' })
+  for (const f of ['src/lib/picture-parts.cjs', 'src/assets/mark.mjs']) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true })
+    fs.copyFileSync(f, path.join(dir, f))
+  }
+  const script = `
+    const at = ${JSON.stringify(dir)}
+    const has = ${JSON.stringify(api)}.map(f => Object.keys(require(at + '/' + f.replace(/ts$/, 'js'))).some(k => k === 'GET' || k === 'POST'))
+    const list = require('node:fs').readFileSync('tests/fixtures/updates/updates.json')
+    const github = async u => new Response(String(u).includes('info/refs') ? 'a'.repeat(40) + ' refs/heads/updates\\n' : list)
+    require(at + '/src/lib/updates-picture.js').updatePicture(new Request('https://x/api/updates-picture?slug=a-made-up-update-about-voting'), github)
+      .then(r => console.log(JSON.stringify([has, r.status, r.headers.get('content-type')])))`
+  const out = execFileSync(process.execPath, ['--no-experimental-require-module', '-e', script], { encoding: 'utf8' })
+  expect(JSON.parse(out)).toEqual([api.map(() => true), 200, 'image/png'])
 })

@@ -1,11 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-// The picture maker the race cards are drawn with at build time (src/app/cards), as Next packs it, so it needs no package more.
-import { ImageResponse } from 'next/dist/compiled/@vercel/og/index.node.js'
-
-import { ICON_SVG } from '../assets/mark.mjs'
 import { OUTLINE } from './nigeria'
+// The picture maker the race cards are drawn with at build time (src/app/cards), as Next packs it, so it needs no package more.
+import parts from './picture-parts.cjs'
 import { SITE_HOST, SITE_NAME } from './site'
 import { dayOf, dayText, type Update } from './updates'
 import { readUpdates } from './updates-feed'
@@ -26,7 +24,8 @@ const el = (type: string, style: object, children?: Child, more: object = {}) =>
 const svg = (body: string) => `data:image/svg+xml;base64,${Buffer.from(body).toString('base64')}`
 const drawing = (src: string, width: number, height: number, style: object = {}) => el('img', style, undefined, { src, width, height })
 
-export function pictureOf(u: Update): Response {
+export async function pictureOf(u: Update): Promise<Response> {
+  const { ImageResponse, ICON_SVG } = await parts()
   fonts = fonts.length ? fonts : [{ name: 'Inter', data: font('SemiBold'), weight: 600, style: 'normal' }, { name: 'Inter', data: font('ExtraBold'), weight: 800, style: 'normal' }]
   const n = u.title.length
   const size = n <= 45 ? 88 : n <= 70 ? 76 : 64
@@ -56,7 +55,7 @@ export async function updatePicture(req: Request, get: typeof fetch = fetch): Pr
     const slug = new URL(req.url).searchParams.get('slug') ?? /\/updates\/([^/]+)\/picture\.png$/.exec(new URL(req.url).pathname)?.[1]
     const u = (await readUpdates(get)).list.find(x => x.slug === slug)
     if (!u) return site()
-    const png = await pictureOf(u).arrayBuffer()
+    const png = await (await pictureOf(u)).arrayBuffer()
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000' } })
   }
   catch (e) {
