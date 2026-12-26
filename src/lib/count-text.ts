@@ -60,11 +60,11 @@ export function placeText(rc: RaceCount, whole: string, name?: string, place?: s
 }
 
 /**
- * Under that heading: whose figures these are, and that they aren't the result until INEC says so. Only what an INEC officer
- * has announced goes up (scripts/count.mjs asks), and what is added up from those announcements is called that.
+ * Under that heading: where these figures are from, and that they aren't the result until INEC, the only one that can by law,
+ * declares it. Only what was officially announced goes up (scripts/count.mjs asks), and what is added up here is called that.
  */
 export function noteText(rc: RaceCount, unit: [string, string], place?: string): string {
-  const from = place || rc.whole ? 'As INEC’s officer announced it.' : `Added up from the ${unit[1]}, as INEC’s officers announced them.`
+  const from = place || rc.whole ? 'As announced on an official page or handle.' : `Added up from the ${unit[1]}, as announced on official pages and handles.`
   return rc.winner ? from : `${from} Not final until INEC declares the result.`
 }
 
@@ -78,7 +78,7 @@ const DAY = { president: '16 January 2027', governor: '6 February 2027' }
 /** The line under the Results heading, for both elections at once. */
 export function leadText(president: Stage, governor: Stage): string {
   if (president === 'before' && governor === 'before') return `Results for President will appear here from ${DAY.president}, and for Governor from ${DAY.governor}.`
-  const first = { before: `Results for President will appear here from ${DAY.president}.`, counting: 'The count for President, state by state, as INEC’s officers announce it.', declared: 'The result for President, as INEC declared it.' }[president]
+  const first = { before: `Results for President will appear here from ${DAY.president}.`, counting: 'The count for President, state by state, as the results are announced.', declared: 'The result for President, as INEC declared it.' }[president]
   const second = { before: `Results for Governor will appear here from ${DAY.governor}.`, counting: 'The count for Governor is on in the states that voted.', declared: 'Every governorship result is in, as INEC declared it.' }[governor]
   return `${first} ${second}`
 }

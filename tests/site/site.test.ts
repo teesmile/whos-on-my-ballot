@@ -355,7 +355,7 @@ describe('results before there are any (owner, 25 Dec 2026)', () => {
   const lineUp = (p: string) => [...p.matchAll(/<li data-candidate-id="([^"]+)"/g)].map(m => m[1])
   it('says when results appear and what every figure will carry, and shows no figure', () => {
     expect(page).toContain('Results for President will appear here from 16 January 2027, and for Governor from 6 February 2027.')
-    expect(page).toContain('Each state lights up once INEC’s officer announces its result. Every figure will show its source, its time and whether INEC has declared it.')
+    expect(page).toContain('Each state lights up once its result is announced. Every figure will come from an official page or handle, and show its source, its time and whether it has been declared.')
     expect(page).not.toMatch(/live count|\bvotes?:? \d|\d%/i)
   })
   it('holds the rows for the count, hidden and empty, and never says anyone has been declared', () => {
@@ -393,7 +393,7 @@ describe('results before there are any (owner, 25 Dec 2026)', () => {
   it('has a page for every governorship race, with the state’s own shape', () => {
     for (const r of govs) {
       const p = html(`results/governor/${slug(r.state ?? '')}`)
-      expect(p, r.id).toContain('Results will appear here from 6 February 2027, as INEC’s officers announce them.')
+      expect(p, r.id).toContain('Results will appear here from 6 February 2027.')
       expect(p, r.id).toMatch(new RegExp(`<svg class="map map-one"[^>]*aria-label="The shape of ${r.state}"><path d="M[^"]+" data-state="${states().find(s => s.name === r.state)!.code}">`))
       expect(lineUp(p), r.id).toEqual(r.candidates.map(c => c.id))
     }

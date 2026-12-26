@@ -150,15 +150,15 @@ describe('what the pages say about a count, always in Nigerian time', () => {
     expect(placeText(count(), 'All of Nigeria', 'Kano', '19', 37)).toEqual({ where: 'Kano', votes: `${total.toLocaleString('en-GB')} votes counted` })
     expect(percent(1 / 3)).toBe('33.3%')
   })
-  it('says that INEC’s officers announced the figures, what was added up here, and that nothing is final before INEC declares it', () => {
+  it('says that the figures are from official pages and handles, what was added up here, and that nothing is final before INEC declares it', () => {
     const [unit, final] = [['state', 'states'] as [string, string], ' Not final until INEC declares the result.']
     const winner = { party: 'AA', source: 'INEC', at: '2027-01-20T04:10:00+01:00' }
-    expect(noteText(count(), unit)).toBe(`Added up from the states, as INEC’s officers announced them.${final}`)
-    expect(noteText(count(), ['LGA', 'LGAs'])).toBe(`Added up from the LGAs, as INEC’s officers announced them.${final}`)
-    expect(noteText(count(), unit, '19')).toBe(`As INEC’s officer announced it.${final}`)
-    expect(noteText(count({ whole: figures() }), unit)).toBe(`As INEC’s officer announced it.${final}`)
-    expect(noteText(count({ winner }), unit)).toBe('Added up from the states, as INEC’s officers announced them.')
-    expect(noteText(count({ winner, whole: figures() }), unit)).toBe('As INEC’s officer announced it.')
+    expect(noteText(count(), unit)).toBe(`Added up from the states, as announced on official pages and handles.${final}`)
+    expect(noteText(count(), ['LGA', 'LGAs'])).toBe(`Added up from the LGAs, as announced on official pages and handles.${final}`)
+    expect(noteText(count(), unit, '19')).toBe(`As announced on an official page or handle.${final}`)
+    expect(noteText(count({ whole: figures() }), unit)).toBe(`As announced on an official page or handle.${final}`)
+    expect(noteText(count({ winner }), unit)).toBe('Added up from the states, as announced on official pages and handles.')
+    expect(noteText(count({ winner, whole: figures() }), unit)).toBe('As announced on an official page or handle.')
   })
   it('the Governor tab counts states, and is declared only when every one is', () => {
     const s = { updated: count().updated, states: { 19: {}, 24: { winner: 'AA' } } }
@@ -167,7 +167,7 @@ describe('what the pages say about a count, always in Nigerian time', () => {
   })
   it('the line under the heading speaks for both elections', () => {
     expect(leadText('before', 'before')).toBe('Results for President will appear here from 16 January 2027, and for Governor from 6 February 2027.')
-    expect(leadText('counting', 'before')).toBe('The count for President, state by state, as INEC’s officers announce it. Results for Governor will appear here from 6 February 2027.')
+    expect(leadText('counting', 'before')).toBe('The count for President, state by state, as the results are announced. Results for Governor will appear here from 6 February 2027.')
     expect(leadText('declared', 'counting')).toBe('The result for President, as INEC declared it. The count for Governor is on in the states that voted.')
   })
 })
@@ -278,7 +278,7 @@ describe('the form on GitHub that puts a result up (.github/workflows/results.ym
     const steps = form.slice(form.lastIndexOf('run: |') + 7).split('\n').map(l => l.slice(10)).join('\n')
     // node and the message to Telegram are stand-ins that only say what they were given
     const run = (env: Record<string, string>) => execFileSync('bash', ['-e', '-c', `node() { cat > /dev/null; shift 2; printf '[%s]' "$@"; }; bash() { :; }; cd "$(mktemp -d)"; ${steps}`], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', GITHUB_STEP_SUMMARY: '/dev/null', FIGURES: '', STATION: '', TIME: '', LINK: '', LGA: '', NODE_ENV: 'test', ...env } })
-    expect(run({ WHAT: 'Put figures up', RACE: 'President', STATE: 'Akwa Ibom', FIGURES: 'AA 1', ANNOUNCED: 'true', STATION: 'A "station"; $(id)', TIME: '9:42 PM' })).toBe('[put][president][Akwa Ibom][--file][-][--by-inec][--from=A "station"; $(id)][--at=9:42 PM][--publish]')
+    expect(run({ WHAT: 'Put figures up', RACE: 'President', STATE: 'Akwa Ibom', FIGURES: 'AA 1', ANNOUNCED: 'true', STATION: 'A "station"; $(id)', TIME: '9:42 PM' })).toBe('[put][president][Akwa Ibom][--file][-][--official][--from=A "station"; $(id)][--at=9:42 PM][--publish]')
     expect(run({ WHAT: 'Put figures up', RACE: 'President', STATE: 'Akwa Ibom', FIGURES: 'AA 1', ANNOUNCED: 'false', STATION: 'x' })).toBe('[put][president][Akwa Ibom][--file][-][--from=x][--publish]') // and the tool refuses it
     expect(run({ WHAT: 'Take figures down', RACE: 'Governor', STATE: 'Kano', LGA: 'Gaya' })).toBe('[drop][governor][Kano][--lga=Gaya][--publish]')
     expect(run({ WHAT: 'INEC declared the winner', RACE: 'President', STATE: 'Abia', FIGURES: 'NRM' })).toBe('[winner][president][NRM][--from=INEC][--publish]')
@@ -300,7 +300,7 @@ describe('the tool that puts figures up (scripts/count.mjs), on a folder', () =>
   }
   const file = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8')) as RaceCount & { states: Record<string, unknown> }
   const typed = (votes: Record<string, number>) => `${Object.entries(votes).map(([p, v]) => `${p} ${v.toLocaleString('en-GB')}`).join(' ')} total valid ${validVotes({ votes })}`
-  const at = ['--by-inec', '--now', '2027-01-17 22:00']
+  const at = ['--official', '--now', '2027-01-17 22:00']
 
   it('keeps figures that add up, by state, in ballot order, with the station and the time', () => {
     const r = run('put', 'president', 'kano', typed(made()), '--from', 'A station', '--at', '9:42 pm', ...at)
@@ -322,14 +322,14 @@ describe('the tool that puts figures up (scripts/count.mjs), on a folder', () =>
     expect(run('put', 'president', 'Kanno', typed(made()), '--from', 'x', ...at)).toEqual({ ok: false, out: 'No state called Kanno. There is Kaduna, Kano, Katsina.\n' })
     expect(file('president').places).toEqual(before.places)
   })
-  it('takes only what an INEC officer announced, and only on someone’s word that one did', () => {
+  it('takes only what was officially announced, and only on someone’s word that it was', () => {
     const before = file('president')
     const r = run('put', 'president', 'Kano', typed(made()), '--from', 'A station', ...at.slice(1))
     expect(r.ok).toBe(false)
-    expect(r.out).toMatch(/^Not kept: President, Kano\.\n- Nobody has said that an INEC officer announced these figures\. .*own count can't go up\.\n$/)
+    expect(r.out).toMatch(/^Not kept: President, Kano\.\n- Nobody has said that these figures were officially announced\. .*own count can't go up\.\n$/)
     expect(file('president')).toEqual(before)
   })
-  it('keeps INEC’s final figures for the whole country beside the states, and says where the two differ once every state is in', () => {
+  it('keeps the final figures for the whole country beside the states, and says where the two differ once every state is in', () => {
     const whole = fs.mkdtempSync(path.join(os.tmpdir(), 'whole-'))
     const put = (...args: string[]) => execFileSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'scripts/count.mjs', 'put', 'president', ...args, '--from', 'A station', ...at, '--dir', whole], { encoding: 'utf8' })
     const read = () => JSON.parse(fs.readFileSync(path.join(whole, 'president.json'), 'utf8')) as RaceCount
@@ -337,7 +337,7 @@ describe('the tool that puts figures up (scripts/count.mjs), on a folder', () =>
     const every = states().map(s => [s.code, figures()])
     fs.writeFileSync(path.join(whole, 'president.json'), JSON.stringify({ ...read(), places: Object.fromEntries(every) }))
     expect(put('All of Nigeria', typed(made(370)))).toContain('The votes are the same as before.\nThe 37 states on the site add up to the same.\n')
-    expect(put('nigeria', typed({ ...made(370), APC: 1 }))).toContain('The 37 states on the site add up to something else than INEC\'s figures for the whole: APC 1,850 against 1. The page shows INEC\'s.\n')
+    expect(put('nigeria', typed({ ...made(370), APC: 1 }))).toContain('The 37 states on the site add up to something else than the final figures for the whole: APC 1,850 against 1. The page shows the final ones.\n')
     expect(standing(read()).rows.at(-1)).toMatchObject({ party: 'APC', votes: 1 })
     fs.rmSync(whole, { recursive: true })
   })
@@ -347,10 +347,10 @@ describe('the tool that puts figures up (scripts/count.mjs), on a folder', () =>
     expect(file('president').winner).toEqual({ party: 'NRM', source: 'INEC', at: '2027-01-17T21:00:00+01:00' })
     expect(run('drop', 'president', 'FCT', ...at).ok).toBe(true)
     expect(Object.keys(file('president').places)).toEqual(['19'])
-    expect(run('show', 'president').out).toMatch(/^President: 1 in, 1,720 valid votes, INEC declared NRM\.\nZLP +180 +10\.5% +a quarter in 0\n/)
+    expect(run('show', 'president').out).toMatch(/^President: 1 in, 1,720 valid votes, INEC declared NRM\.\nZLP +180 +10\.5% +a quarter in 0\n[\s\S]*\nStill to come: Abia, Adamawa, [\s\S]*Kaduna, Katsina, [\s\S]*Zamfara, FCT\.\n$/)
   })
   it('does the same for a governorship, whole or by LGA, and keeps the Governor tab’s list in step', () => {
-    const night = ['--by-inec', '--now', '2027-02-07 02:00']
+    const night = ['--official', '--now', '2027-02-07 02:00']
     const kano = JSON.parse(fs.readFileSync('data/generated/races/feb-2027.json', 'utf8')) as { id: string, candidates: { party: string, candidate: { name: string } }[] }[]
     const parties = kano.find(r => r.id === 'feb-2027-governor-kano')!.candidates.filter(c => c.candidate.name).map(c => c.party)
     const votes = Object.fromEntries(parties.map((p, i) => [p, (i + 1) * 10]))

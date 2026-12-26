@@ -58,7 +58,7 @@ export default function ResultsPage() {
       <div className="tab-panel" id="president">
         <ResultsBoard
           id="president" title="President" r={pres} places={presPlaces} feed="president" text={count && boardText(count, presPlaces)}
-          waiting={`Each state lights up once INEC’s officer announces its result. ${EVERY_FIGURE}`}
+          waiting={`Each state lights up once its result is announced. ${EVERY_FIGURE}`}
           map={<StatesMap label="Map of Nigeria. Each state lights up when its result is in." lit={presLit} />}
         >
           <StatePicker govs={govs} counting={!!count} />

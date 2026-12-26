@@ -22,7 +22,7 @@ on:
         description: "Every party and its votes, then the total: AA 1,234 AAC 1,230 (and so on) total valid 9,999. For a winner, only the party's letters"
         type: string
       announced:
-        description: An INEC officer announced these figures. They are not a party's, an agent's, an observer group's or a station's own count
+        description: These figures were officially announced and are on an official page or handle. They are not a party's, an agent's, an observer group's or a station's own count
         type: boolean
         default: false
       station:
@@ -82,7 +82,7 @@ jobs:
             "Take figures down") args=(drop "${RACE,,}" "$STATE") ;;
             *) args=(winner "${RACE,,}"); if [ "$RACE" = Governor ]; then args+=("$STATE"); fi; args+=("$FIGURES"); STATION="${STATION:-INEC}" ;;
           esac
-          if [ "$ANNOUNCED" = true ]; then args+=(--by-inec); fi
+          if [ "$ANNOUNCED" = true ]; then args+=(--official); fi
           if [ -n "$STATION" ]; then args+=("--from=$STATION"); fi
           if [ -n "$TIME" ]; then args+=("--at=$TIME"); fi
           if [ -n "$LINK" ]; then args+=("--link=$LINK"); fi
