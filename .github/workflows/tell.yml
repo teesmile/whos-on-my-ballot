@@ -1,0 +1,37 @@
+name: Tell the owner what went up
+# After every change to updates.json: a quiet Telegram message with the new headlines and their links, so a wrong one is seen
+# early and can be taken down.
+on:
+  push:
+    branches: [updates]
+    paths: [updates.json]
+
+permissions:
+  contents: read
+
+jobs:
+  tell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Send the headlines
+        env:
+          BEFORE: ${{ github.event.before }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git show "$BEFORE:updates.json" > before.json 2>/dev/null || : > before.json
+          node tell.mjs before.json > msg.txt
+          if [ ! -s msg.txt ]; then echo "Nothing to say"; exit 0; fi
+          cat msg.txt
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then echo "The Telegram secrets are not set"; exit 0; fi
+          token=$(printf '%s' "$TELEGRAM_BOT_TOKEN" | tr -d '[:space:]'); token="${token#bot}"
+          chat=$(printf '%s' "$TELEGRAM_CHAT_ID" | tr -d '[:space:]')
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "https://api.telegram.org/bot${token}/sendMessage" \
+            --data-urlencode "chat_id=${chat}" --data-urlencode "text@msg.txt" \
+            --data-urlencode "disable_web_page_preview=true" --data-urlencode "disable_notification=true")
+          echo "Telegram: HTTP ${code}"
+          if [ "$code" != 200 ]; then echo "::warning::Telegram did not take the message (HTTP ${code})"; fi
