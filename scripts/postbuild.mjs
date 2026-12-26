@@ -1,9 +1,10 @@
 // After `next build`: turn the export into plain HTML plus one small module (decision D-022).
-// 1. Bundle src/client/lookup.ts to out/lookup.js, and the scroll-in motion alone to out/motion.js (D-066).
+// 1. Bundle src/client/lookup.ts to out/lookup.js, the photo page's script to out/send-photo.js, and the scroll-in motion alone
+//    to out/motion.js (D-066).
 // 2. Remove every framework <script> and script preload from the HTML; add lookup.js only where a page has [data-lookup],
-//    [data-copy] or [data-countdown], and motion.js to every other page (lookup.js includes it).
+//    [data-copy] or [data-countdown], send-photo.js to the photo page, and motion.js to every other page (the others include it).
 // 3. Delete the framework's JS files and RSC payloads (.txt), which nothing references any more. CSS stays.
-// 4. Fail if any HTML still loads a script other than /lookup.js or /motion.js (structured-data blocks are data and stay).
+// 4. Fail if any HTML still loads any other script (structured-data blocks are data and stay).
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -11,7 +12,7 @@ import { build } from 'esbuild'
 
 const OUT = path.resolve('out')
 
-for (const [entry, out] of [['src/client/lookup.ts', 'lookup.js'], ['src/client/motion-page.ts', 'motion.js']]) {
+for (const [entry, out] of [['src/client/lookup.ts', 'lookup.js'], ['src/client/send-photo.ts', 'send-photo.js'], ['src/client/motion-page.ts', 'motion.js']]) {
   await build({
     entryPoints: [entry],
     bundle: true,
@@ -57,9 +58,10 @@ for (const file of walk(OUT)) {
     const current = rel === section ? 'page' : 'true'
     html = html.replace(`<a href="${section}" class="site-nav">`, `<a href="${section}" class="site-nav" aria-current="${current}">`)
   }
-  if (html.includes('data-clock=') || html.includes('data-share=') || html.includes('data-tabs') || html.includes('data-lookup=') || html.includes('data-copy=')) html = html.replace('</body>', '<script type="module" src="/lookup.js"></script></body>')
+  if (html.includes('data-photo-form')) html = html.replace('</body>', '<script type="module" src="/send-photo.js"></script></body>')
+  else if (html.includes('data-clock=') || html.includes('data-share=') || html.includes('data-tabs') || html.includes('data-lookup=') || html.includes('data-copy=')) html = html.replace('</body>', '<script type="module" src="/lookup.js"></script></body>')
   else html = html.replace('</body>', '<script type="module" src="/motion.js"></script></body>')
-  const left = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !s.includes('src="/lookup.js"') && !s.includes('src="/motion.js"') && s !== '<script type="application/ld+json">')
+  const left = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !s.includes('src="/lookup.js"') && !s.includes('src="/motion.js"') && !s.includes('src="/send-photo.js"') && s !== '<script type="application/ld+json">')
   if (left.length) throw new Error(`${file} still has scripts: ${left.join(' ')}`)
   if (/\/_next\/static\/[^"']+\.js/.test(html)) throw new Error(`${file} still references framework JS`)
   fs.writeFileSync(file, html)
@@ -72,4 +74,4 @@ for (const file of walk(path.join(OUT, '_next'))) {
     removedJs++
   }
 }
-console.log(`postbuild: ${pages} pages stripped of framework JS, ${removedJs} framework JS files and ${removedTxt} RSC payloads removed, lookup.js ${fs.statSync(path.join(OUT, 'lookup.js')).size} bytes, motion.js ${fs.statSync(path.join(OUT, 'motion.js')).size} bytes`)
+console.log(`postbuild: ${pages} pages stripped of framework JS, ${removedJs} framework JS files and ${removedTxt} RSC payloads removed, lookup.js ${fs.statSync(path.join(OUT, 'lookup.js')).size} bytes, send-photo.js ${fs.statSync(path.join(OUT, 'send-photo.js')).size} bytes, motion.js ${fs.statSync(path.join(OUT, 'motion.js')).size} bytes`)

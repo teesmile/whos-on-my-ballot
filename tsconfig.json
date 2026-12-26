@@ -33,6 +33,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "tests/**/*.ts",
+    "api/**/*.ts",
     "scripts/**/*.mts",
     ".next/types/**/*.ts",
     "*.ts",

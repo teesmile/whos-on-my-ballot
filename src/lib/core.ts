@@ -149,7 +149,8 @@ function abbreviates(w: string, q: string): boolean {
   return i === w.length
 }
 
-function tokenScore(q: string, words: string[]): number {
+/** How well one typed word matches any of `words`: 1 exact, less for a prefix, a part, an abbreviation or a typo, 0 for none. */
+export function tokenScore(q: string, words: string[]): number {
   let best = 0
   for (const w of words) {
     if (w === q) return 1

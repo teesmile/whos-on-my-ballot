@@ -1,5 +1,5 @@
 /**
- * The site's only script (decision D-022). It enhances three static forms:
+ * The site's script (decision D-022); only the photo page has another (send-photo.ts). It enhances three static forms:
  *   [data-lookup="code"]    find a polling unit from the PVC delimitation code
  *   [data-lookup="search"]  find a polling unit by name or nearby landmark within one LGA (on the home page the
  *                           visitor picks the state too, and its LGAs are filled in from that state's file)

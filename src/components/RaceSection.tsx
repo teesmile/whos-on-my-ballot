@@ -1,5 +1,6 @@
-import { groupOf, type Race, type StateGroup, sharePhoto, source } from '@/lib/data'
+import { groupOf, photo, type Race, raceStateCode, type StateGroup, sharePhoto, source } from '@/lib/data'
 import { slug } from '@/lib/core'
+import { photoHref } from '@/lib/photo-form'
 import { caption, ELECTION_DAY, namedCount, picture, raceTitle } from '@/lib/share'
 import { raceCorrectionHref, shareLinks, SITE_URL } from '@/lib/site'
 
@@ -103,6 +104,23 @@ function ResultsStrip({ r }: { r: Race }) {
   )
 }
 
+/** Under a race's cards, while any of its candidates has no photo: how many, and the way to send one (owner, 25 Dec 2026).
+ *  The button opens the photo page with this race's names ready to tap. */
+function PhotoStrip({ r }: { r: Race }) {
+  const named = r.candidates.filter(c => c.candidate.name)
+  const missing = named.filter(c => !photo(c.id)).length
+  if (!missing) return null
+  const line = named.length === 1 ? 'This candidate has no photo yet.'
+    : missing === named.length ? 'No candidate in this race has a photo yet.'
+      : `${missing} of the ${named.length} candidates in this race ${missing === 1 ? 'has' : 'have'} no photo yet.`
+  return (
+    <div className="results-strip photo-strip">
+      <p>{line}</p>
+      <a className="btn btn-small" href={photoHref(raceStateCode(r), r.id)}>Send a photo</a>
+    </div>
+  )
+}
+
 /** Where a state's first group differs (D-070): who INEC declared at its last governorship election, with the source. */
 export function StateGroupCite({ st }: { st: StateGroup }) {
   return (
@@ -169,6 +187,7 @@ export function RaceSection({ r, level = 2, pageUrl, linksAtEnd = false }: { r: 
           {key === tileAfter && list.length % 2 === 0 && <WhatsAppTile r={r} url={url} row />}
         </div>
       ))}
+      <PhotoStrip r={r} />
       <p className="order-note">
         <a href="/about/#order">How the order is set</a>
         . INEC has not published the 2027 ballot-paper order, so ballot order here is INEC’s list order: alphabetical by party acronym.

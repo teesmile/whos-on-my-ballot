@@ -42,7 +42,7 @@ test('a newer invalid code also wins over a slow earlier lookup', async ({ page 
   await expect(page.getByRole('status')).toContainText('doesn’t look like the code on a voter’s card')
 })
 
-for (const url of ['/', '/state/01/', '/ward/01-01-01/', '/ballot/adamawa/gombi-hong--adamawa-central-or-adamawa-north-or-adamawa-south/', '/c/jan-2027-president-ndc/', '/corrections/', '/election-day/', '/ballot-feb/abia/aba-north/#pu-01-01-01-001', '/ward/24-20-01/', '/c/feb-2027-governor-taraba-apc/', '/about/', '/about/state-assembly-wards/']) {
+for (const url of ['/', '/state/01/', '/ward/01-01-01/', '/ballot/adamawa/gombi-hong--adamawa-central-or-adamawa-north-or-adamawa-south/', '/c/jan-2027-president-ndc/', '/corrections/', '/send-photo/#19/feb-2027-sha-kano-gwale', '/election-day/', '/ballot-feb/abia/aba-north/#pu-01-01-01-001', '/ward/24-20-01/', '/c/feb-2027-governor-taraba-apc/', '/about/', '/about/state-assembly-wards/']) {
   test(`every visible link is at least 44 by 44 px at 360 px wide: ${url}`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 760 })
     await page.goto(url)

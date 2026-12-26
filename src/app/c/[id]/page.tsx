@@ -4,7 +4,8 @@ import { BackgroundMethod, type GeneralSource, Refs, type SourceEntry, SourceLis
 import { NOT_PROVIDED, noteFor, PartyLogo, PersonFields, Value } from '@/components/Candidate'
 import { mateLabel, raceTitle, TICKET_OFFICES } from '@/components/RaceSection'
 import { Share } from '@/components/Share'
-import { allCandidates, type Candidate as CandidateT, candidate, type Person as PersonT, photo, presidentialRace, sharePhoto, source } from '@/lib/data'
+import { allCandidates, type Candidate as CandidateT, candidate, type Person as PersonT, photo, presidentialRace, raceStateCode, sharePhoto, source } from '@/lib/data'
+import { photoHref } from '@/lib/photo-form'
 import { pageGraph, pageMeta } from '@/lib/seo'
 import { candidateMetaDescription, candidateMetaTitle } from '@/lib/titles'
 import { ELECTION_DAY, noCandidateText, picture } from '@/lib/share'
@@ -61,6 +62,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   const showBackground = race.office === 'president' && presidentialBackgroundReady()
   const inec = source(c.provenance.source_id)
   const pic = photo(c.id)
+  const photoPage = c.candidate.name ? photoHref(raceStateCode(race), c.id) : undefined
   const refs = new Refs()
   const general: GeneralSource[] = [
     { label: 'The details above', entry: inecSource(c.provenance.source_id, `, page ${c.provenance.page}, row ${c.provenance.sn}`, `${inec.file_url}#page=${c.provenance.page}`) },
@@ -93,6 +95,13 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
               // the same plain placeholder for everyone without an approved photo (D-065)
               <div className="profile-photo"><span className="photo ph" aria-hidden="true" /></div>
             )}
+        {!pic && photoPage && (
+          // Right beside the empty face, where a visitor notices it (owner, 25 Dec 2026)
+          <div className="photo-ask">
+            <p>No photo yet</p>
+            <a className="btn btn-small" href={photoPage}>Send a photo</a>
+          </div>
+        )}
         <div className="profile-text">
           <h1 data-candidate-id={c.id}>{name}</h1>
           <div className="party-head">
@@ -153,8 +162,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
         </>
       )}
 
-      <Share label="Share" url={url} picture={picture(race, sharePhoto)}
-        candidate={c.candidate.name ? { name: c.candidate.name, race: `${raceTitle(race)}${race.state && race.state !== race.name ? `, ${race.state}` : ''}`, page: url } : undefined} />
+      <Share label="Share" url={url} picture={picture(race, sharePhoto)} photoPage={photoPage} />
 
       <section aria-labelledby="correct" className="correct">
         <h2 id="correct">Report a correction</h2>

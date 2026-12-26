@@ -1,5 +1,21 @@
 [
   {
+    "slug": "send-a-candidate-photo",
+    "date": "2026-12-25",
+    "headline": "You can now send a candidate’s photo from this site",
+    "body": [
+      "On 25 December 2026, 1,255 of the 15,137 named candidates on this site have a photo.",
+      "If you have a photo of any other candidate, a new page takes it: pick the state and the name, add the picture and press send.",
+      "Every candidate without a photo also has a button on their own page that opens it with their name already picked.",
+      "Each photo is checked before it goes on the site."
+    ],
+    "source": { "label": "The photo page", "href": "/send-photo/" },
+    "links": [
+      { "label": "Send a candidate’s photo", "href": "/send-photo/" },
+      { "label": "How photos are chosen", "href": "/about/#photos" }
+    ]
+  },
+  {
     "slug": "candidate-photos-1199",
     "date": "2026-11-16",
     "headline": "1,199 candidates now have a photo on the site",

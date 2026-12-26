@@ -4,11 +4,12 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import zlib from 'node:zlib'
 
 import { describe, expect, it } from 'vitest'
 
 import { findByCode, puHash, slug, type StateSearchData } from '@/lib/core'
-import { ballots, febBallots, febRaces, presidentialRace, race, races, stateGeo, states, wardBallotPath } from '@/lib/data'
+import { allRaces, ballots, febBallots, febRaces, presidentialRace, race, races, stateGeo, states, wardBallotPath } from '@/lib/data'
 
 const OUT = path.resolve('out')
 const html = (p: string) => fs.readFileSync(path.join(OUT, p, 'index.html'), 'utf8')
@@ -279,8 +280,9 @@ describe('every page', () => {
       const s = fs.readFileSync(f, 'utf8')
       expect(s, f).toContain('Not affiliated with INEC.')
       const scripts = [...s.matchAll(/<script\b[^>]*>/g)].map(m => m[0])
-      // our own two modules (one per page: lookup.js includes the motion fallback) and structured data
-      expect(scripts.every(t => ['<script type="module" src="/lookup.js">', '<script type="module" src="/motion.js">', '<script type="application/ld+json">'].includes(t)), f).toBe(true)
+      // our own modules (one per page: the others include the motion fallback; the photo page has its own) and structured data
+      const own = f === path.join(OUT, 'send-photo', 'index.html') ? ['/send-photo.js'] : ['/lookup.js', '/motion.js']
+      expect(scripts.every(t => t === '<script type="application/ld+json">' || own.some(src => t === `<script type="module" src="${src}">`)), f).toBe(true)
       expect(scripts.filter(t => t.includes('src=')).length, f).toBe(1)
       // only links (a href) and the canonical address may point off-site; nothing the page loads may
       for (const m of s.matchAll(/<(?:link|img|script|iframe|source)\b[^>]*\b(?:href|src)="([^"]+)"/g)) {
@@ -483,12 +485,49 @@ describe('candidate photos (owner decisions D-064, D-065, D-071, D-090)', () => 
     expect(about).toMatch(/checked against the gender and age INEC printed for the candidate\.\s+A photo from Wikimedia Commons, where anyone can upload a file,\s+is used only when the file’s description, or the Wikipedia article that carries it, names the candidate’s state and office or race\.\s+Photos are being added race by race; the source of each is listed on the photo credits pages\./)
     expect(about).not.toMatch(/approved by the site’s owner before it appears|listed at the end of this/)
     expect(about).toMatch(/A request to change a photo goes to\s*<a href="mailto:corrections@anthonyugwuja\.dev\?subject=Change%20a%20photo">/)
-    // a candidate or campaign sends a photo by email (no form), with a template; the About page never explains the per-race rule
+    // a candidate or campaign sends a photo on the photo page (owner, 25 Dec 2026); the About page never explains the per-race rule
     for (const page of [about, html('corrections')]) {
-      expect(page).toMatch(/<a class="btn" href="mailto:corrections@anthonyugwuja\.dev\?subject=Candidate%20photo&amp;body=Candidate%20name%2C%20as%20INEC%20lists%20it%3A[^"]*Race[^"]*Link%20to%20an%20official%20page%20or%20verified%20account[^"]*">Send a candidate’s photo<\/a>/)
+      expect(page).toContain('<a class="btn" href="/send-photo/">Send a candidate’s photo</a>')
       expect(page).toContain('Nothing sent this way appears by itself')
     }
     expect(about).not.toMatch(/first group have one|governing party|only once at least two/)
+  })
+})
+
+describe('sending a photo (owner, 25 Dec 2026)', () => {
+  const people = (JSON.parse(fs.readFileSync(path.resolve('data/generated/photos.json'), 'utf8')) as { people: Record<string, unknown> }).people
+  it('every candidate without a photo has the button beside the empty face, and it opens the page with them picked; nobody else has it', () => {
+    for (const r of allRaces()) {
+      for (const c of r.candidates) {
+        const ask = /<div class="photo-ask"><p>No photo yet<\/p><a class="btn btn-small" href="([^"]+)">Send a photo<\/a><\/div>/.exec(html(`c/${c.id}`))
+        if (c.candidate.name && !people[c.id]) expect(ask?.[1], c.id).toMatch(new RegExp(`^/send-photo/#\\d{2}/${c.id}$`))
+        else expect(ask, c.id).toBeNull()
+      }
+    }
+  })
+  it('a race says how many of its candidates have no photo, with the same button, and says nothing once all of them have one', () => {
+    for (const r of allRaces()) {
+      const named = r.candidates.filter(c => c.candidate.name)
+      const missing = named.filter(c => !people[c.id]).length
+      const strip = /<div class="results-strip photo-strip"><p>([^<]+)<\/p><a class="btn btn-small" href="([^"]+)">Send a photo<\/a><\/div>/.exec(html(`race/${r.id}`))
+      if (!missing) { expect(strip, r.id).toBeNull(); continue }
+      expect(strip?.[2], r.id).toMatch(new RegExp(`^/send-photo/#\\d{2}/${r.id}$`))
+      expect(strip![1], r.id).toBe(named.length === 1 ? 'This candidate has no photo yet.' : missing === named.length ? 'No candidate in this race has a photo yet.' : `${missing} of the ${named.length} candidates in this race ${missing === 1 ? 'has' : 'have'} no photo yet.`)
+    }
+  })
+  it('the page is linked from the home page, is in the sitemap, and says on the About page what it sends', () => {
+    expect(html('')).toMatch(/<h2 id="send-photo">Have a candidate’s photo\? Send it\.<\/h2>[\s\S]*?<a class="btn" href="\/send-photo\/">Send a photo<\/a>/)
+    expect(fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')).toContain('<loc>https://whosonmyballot.ng/send-photo/</loc>')
+    const page = html('send-photo')
+    expect(page).toContain('<link rel="canonical" href="https://whosonmyballot.ng/send-photo/"')
+    expect(page.match(/<option value="\d{2}">/g)?.length).toBe(38) // the President's race, 36 states and the FCT
+    expect(html('about')).toMatch(/One page sends something to us, and only when you press send:/)
+  })
+  it('each list of names is small enough for a slow phone', () => {
+    const dir = path.join(OUT, 'data', 'candidates')
+    const files = fs.readdirSync(dir)
+    expect(files.length).toBe(38)
+    for (const f of files) expect(zlib.gzipSync(fs.readFileSync(path.join(dir, f))).length, f).toBeLessThan(20 * 1024)
   })
 })
 

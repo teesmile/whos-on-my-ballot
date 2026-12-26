@@ -6,6 +6,7 @@ import { PhotoInvite } from '@/components/PhotoInvite'
 import { StateGroupCite } from '@/components/RaceSection'
 import { SourceLine } from '@/components/SourceLine'
 import { allPhotos, candidate, firstGroup } from '@/lib/data'
+import { PHOTO_PATH } from '@/lib/photo-form'
 import { pageGraph, pageMeta } from '@/lib/seo'
 import { OFFICE_TITLE } from '@/lib/share'
 import { CORRECTIONS_EMAIL } from '@/lib/site'
@@ -143,9 +144,17 @@ export default function About() {
 
       <h2>Privacy</h2>
       <p>
-        This site asks only where you will vote. It never asks for your name, voter number or phone number, and it never looks you up in INEC’s
-        register. What you type is matched in your browser and never sent anywhere. The site sets no cookies, runs no tracking or analytics, and has
-        no accounts.
+        To show your ballot, this site asks only where you will vote. It never asks for your name, voter number or phone number, and it never looks
+        you up in INEC’s register. What you type to find your ballot is matched in your browser and never sent anywhere. The site sets no cookies,
+        runs no tracking or analytics, and has no accounts.
+      </p>
+      <p>
+        One page sends something to us, and only when you press send:
+        {' '}
+        <a href={PHOTO_PATH}>the photo page</a>
+        . We get the photo and the candidate you picked, with the link and the email address if you add them, as an email. Resend carries
+        that email for us and keeps its record of it for 30 days. The place and time a phone stores inside a photo are left out, and nothing
+        you send is kept on this site.
       </p>
       <p>
         The pages are served by Vercel, which receives each request (including your IP address) in order to deliver the page.
