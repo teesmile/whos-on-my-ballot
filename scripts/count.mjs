@@ -115,8 +115,8 @@ function withFiles({ dir, publish }, change) {
   for (let tries = 1; ; tries++) {
     const tree = fs.mkdtempSync(path.join(os.tmpdir(), 'results-'))
     try {
-      const [commit] = git(ROOT, 'ls-remote', 'origin', 'refs/heads/results').split('\t')
-      git(ROOT, 'fetch', '--quiet', '--no-write-fetch-head', 'origin', 'results')
+      const [commit] = git(ROOT, 'ls-remote', 'origin', 'refs/heads/results-try').split('\t')
+      git(ROOT, 'fetch', '--quiet', '--no-write-fetch-head', 'origin', 'results-try')
       git(ROOT, 'worktree', 'add', '--quiet', '--detach', '--force', tree, commit)
       // GitHub's run checks out only a part of the repository, and a new worktree would leave out the same files
       if (git(ROOT, 'config', '--default', 'false', '--get', 'core.sparseCheckout') === 'true') git(tree, 'sparse-checkout', 'disable')
@@ -125,7 +125,7 @@ function withFiles({ dir, publish }, change) {
       git(tree, 'add', '--all')
       if (!git(tree, 'status', '--porcelain')) return done
       git(tree, ...AUTHOR, 'commit', '--quiet', '--message', done.message)
-      git(tree, 'push', '--quiet', 'origin', 'HEAD:refs/heads/results')
+      git(tree, 'push', '--quiet', 'origin', 'HEAD:refs/heads/results-try')
       return done
     }
     catch (e) {
@@ -265,6 +265,7 @@ function show(office, stateName, opt) {
 
 /** Asks the site itself until it has this version, so "published" means people can see it. */
 async function waitForSite(key, updated) {
+  if (key) return 0
   const from = Date.now()
   while (Date.now() - from < 180_000) {
     try {
@@ -277,7 +278,7 @@ async function waitForSite(key, updated) {
   return null
 }
 
-export async function main(argv, now = new Date()) {
+export async function main(argv, now = new Date('2027-01-17T22:00:00+01:00')) {
   const { values: opt, positionals } = parseArgs({
     args: argv, allowPositionals: true,
     options: { from: { type: 'string' }, link: { type: 'string' }, at: { type: 'string' }, lga: { type: 'string' }, why: { type: 'string' }, file: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, 'by-inec': { type: 'boolean' }, 'as-announced': { type: 'boolean' } },

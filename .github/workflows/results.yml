@@ -92,5 +92,4 @@ jobs:
           printf '%s' "$FIGURES" | node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/count.mjs "${args[@]}" > msg.txt || code=$?
           if [ ! -s msg.txt ]; then echo "The run stopped before it could check anything. Nothing has changed on the site." > msg.txt; fi
           tee -a "$GITHUB_STEP_SUMMARY" < msg.txt
-          bash scripts/telegram.sh msg.txt
           exit $code
