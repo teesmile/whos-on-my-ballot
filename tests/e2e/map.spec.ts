@@ -48,28 +48,41 @@ for (const width of [320, 360, 768, 1024, 1440, 1920]) {
   })
 }
 
-// Header on phones (owner, 15 Nov 2026): at least 8 px of clear space between the site name's text and the first button, with
-// the name and the three buttons in one row, and the name on one line from 360 px up. Measured with Liberation Sans (Arial's widths) and with a wider fallback font.
-for (const width of [320, 360, 390, 412]) {
+// Header on phones (owner, 25 Dec 2026): the name on one line in its own row, and under it the four buttons in one row, 8 px
+// apart, with every word inside its button. Measured with Liberation Sans (Arial's widths) and with a wider fallback font.
+for (const width of [320, 360, 390, 412, 600]) {
   for (const font of ['"Liberation Sans", Arial, sans-serif', '"DejaVu Sans", Verdana, sans-serif']) {
-    test(`header at ${width} px (${font.split(',')[0]}): name clear of the buttons, one row`, async ({ browser }) => {
+    test(`header at ${width} px (${font.split(',')[0]}): the name on its own row, four spaced buttons under it`, async ({ browser }) => {
       const context = await browser.newContext({ bypassCSP: true, viewport: { width, height: 700 } })
       const page = await context.newPage()
       await page.goto('/about/')
       await page.addStyleTag({ content: `.site-header-in { font-family: ${font} !important }` })
       const m = await page.evaluate(() => {
-        const name = document.querySelector('.site-name')!
-        const range = document.createRange()
-        range.selectNodeContents(name)
-        const text = [...range.getClientRects()].filter(r => r.width > 0)
-        const spans = [...document.querySelectorAll('.site-nav > span')].map(s => s.getBoundingClientRect())
+        const words = (el: Element) => { // the text alone, without the mark beside the name
+          const range = document.createRange()
+          range.selectNodeContents([...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).at(-1)!)
+          return [...range.getClientRects()].filter(r => r.width > 0)
+        }
+        const text = words(document.querySelector('.site-name')!)
+        const buttons = [...document.querySelectorAll('.site-nav > span')].map((s) => {
+          const r = s.getBoundingClientRect()
+          const w = words(s)
+          return { left: r.left, right: r.right, top: r.top, lines: w.length, spare: Math.min(w[0].left - r.left, r.right - w[0].right) }
+        })
         const head = document.querySelector('.site-header-in')!.getBoundingClientRect()
-        return { lines: new Set(text.filter(r => r.width > 24).map(r => Math.round(r.top))).size, textRight: Math.max(...text.map(r => r.right)), firstButton: spans[0].left, tops: spans.map(s => Math.round(s.top)), head: [head.top, head.bottom], textBottom: Math.max(...text.map(r => r.bottom)), sw: document.documentElement.scrollWidth }
+        return { lines: text.length, textRight: Math.max(...text.map(r => r.right)), textBottom: Math.max(...text.map(r => r.bottom)), buttons, head: [head.left, head.right], sw: document.documentElement.scrollWidth }
       })
-      expect(m.firstButton - m.textRight, JSON.stringify(m)).toBeGreaterThanOrEqual(8)
-      if (width >= 360) expect(m.lines, JSON.stringify(m)).toBe(1)
-      expect(new Set(m.tops).size, JSON.stringify(m)).toBe(1) // one row of buttons
-      expect(m.textBottom).toBeLessThanOrEqual(m.head[1]) // the name fits inside the header bar
+      const why = JSON.stringify(m)
+      expect(m.lines, why).toBe(1)
+      expect(m.textRight, why).toBeLessThanOrEqual(m.head[1])
+      expect(m.buttons, why).toHaveLength(4)
+      for (const [i, b] of m.buttons.entries()) {
+        expect(b.top, why).toBe(m.buttons[0].top) // one row
+        expect(b.top, why).toBeGreaterThanOrEqual(m.textBottom) // under the name
+        expect(b.lines, why).toBe(1)
+        expect(b.spare, why).toBeGreaterThanOrEqual(3) // the word keeps clear of its button's edges
+        if (i) expect(b.left - m.buttons[i - 1].right, why).toBeGreaterThanOrEqual(7.9)
+      }
       expect(m.sw).toBeLessThanOrEqual(width)
       await context.close()
     })

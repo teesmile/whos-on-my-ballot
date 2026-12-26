@@ -58,6 +58,7 @@ for (const file of walk(OUT)) {
     const current = rel === section ? 'page' : 'true'
     html = html.replace(`<a href="${section}" class="site-nav">`, `<a href="${section}" class="site-nav" aria-current="${current}">`)
   }
+  if (file === path.join(OUT, 'index.html')) html = html.replace('<a href="/" class="site-nav site-nav-home">', '<a href="/" class="site-nav site-nav-home" aria-current="page">')
   if (html.includes('data-photo-form')) html = html.replace('</body>', '<script type="module" src="/send-photo.js"></script></body>')
   else if (html.includes('data-clock=') || html.includes('data-share=') || html.includes('data-tabs') || html.includes('data-lookup=') || html.includes('data-copy=')) html = html.replace('</body>', '<script type="module" src="/lookup.js"></script></body>')
   else html = html.replace('</body>', '<script type="module" src="/motion.js"></script></body>')

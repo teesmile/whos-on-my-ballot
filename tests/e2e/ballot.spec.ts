@@ -63,7 +63,7 @@ test.describe('race tabs (D-045)', () => {
     await page.waitForTimeout(200)
     const box = await page.locator('nav.race-tabs').boundingBox()
     const header = await page.locator('.site-header').boundingBox()
-    expect(Math.abs(box!.y - header!.height)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box!.y - (header!.y + header!.height))).toBeLessThanOrEqual(1)
     await expect(page.getByRole('tab', { name: /Senate/ })).toBeInViewport()
   })
 
@@ -627,25 +627,31 @@ test.describe('countdown (D-044)', () => {
   })
 })
 
-test('header: one slim row at 360px (mark, name, three buttons), the current section marked, stuck to the top', async ({ page }) => {
+test('header on a phone: the name on its own row, the menu under it, and only the menu stays at the top while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/election-day/')
   const nav = page.getByRole('navigation', { name: 'Site' })
+  await expect(nav.getByRole('link')).toHaveText(['Home', 'Election day', 'Results', 'About'])
   await expect(nav.getByRole('link', { name: 'Election day' })).toHaveAttribute('aria-current', 'page')
   await expect(nav.getByRole('link', { name: 'About' })).not.toHaveAttribute('aria-current')
-  const name = page.getByRole('link', { name: 'Who’s on my ballot?' }).first()
-  const boxes = await Promise.all([name, ...['Election day', 'Results', 'About'].map(n => nav.getByRole('link', { name: n }))].map(l => l.boundingBox()))
+  const name = (await page.getByRole('link', { name: 'Who’s on my ballot?' }).first().boundingBox())!
+  expect(name.height).toBeGreaterThanOrEqual(44)
+  const boxes = await Promise.all((await nav.getByRole('link').all()).map(async l => (await l.boundingBox())!))
   for (const b of boxes) {
-    expect(Math.abs(b!.y + b!.height / 2 - (boxes[0]!.y + boxes[0]!.height / 2))).toBeLessThan(4) // one row
-    expect(b!.height).toBeGreaterThanOrEqual(44)
-    expect(b!.height).toBeLessThan(56) // no label wraps
+    expect(b.y).toBeGreaterThanOrEqual(name.y + name.height)
+    expect(b.y).toBe(boxes[0].y) // one row
+    expect(b.height).toBe(44) // no label wraps
+    expect(b.width).toBeGreaterThanOrEqual(44)
   }
   expect(boxes.at(-1)!.x + boxes.at(-1)!.width).toBeLessThanOrEqual(360)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   const header = page.locator('.site-header')
-  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(56)
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(96)
   await page.mouse.wheel(0, 1500)
-  await expect.poll(async () => (await header.boundingBox())!.y).toBe(0)
+  // the name has scrolled away; the menu sits at the very top, in a bar no taller than 52 px
+  await expect.poll(async () => { const h = (await header.boundingBox())!; return h.y + h.height }).toBeLessThanOrEqual(52)
+  expect((await nav.boundingBox())!.y).toBeCloseTo(0, 0)
+  await expect(nav.getByRole('link', { name: 'Results' })).toBeInViewport({ ratio: 1 })
 })
 
 test('ballot: the race tabs stick under the header, and jumps land below both', async ({ page }) => {
@@ -654,21 +660,22 @@ test('ballot: the race tabs stick under the header, and jumps land below both', 
   await page.mouse.wheel(0, 2500)
   const header = (await page.locator('.site-header').boundingBox())!
   const tabs = (await page.locator('.race-tabs').boundingBox())!
-  await expect.poll(async () => (await page.locator('.race-tabs').boundingBox())!.y).toBeCloseTo(header.height, 0)
-  expect(header.height + tabs.height).toBeLessThan(740 * 0.2) // the candidates keep most of the screen
+  await expect.poll(async () => (await page.locator('.race-tabs').boundingBox())!.y).toBeCloseTo(header.y + header.height, 0)
+  expect(header.y + header.height + tabs.height).toBeLessThan(740 * 0.2) // the candidates keep most of the screen
   await page.getByRole('tabpanel').locator('a[href="/about/#order"]').scrollIntoViewIfNeeded()
   await page.goto('/c/jan-2027-president-apc/#src-1')
   const target = (await page.locator('#src-1').boundingBox())!
-  expect(target.y).toBeGreaterThanOrEqual((await page.locator('.site-header').boundingBox())!.height)
+  const bar = (await page.locator('.site-header').boundingBox())!
+  expect(target.y).toBeGreaterThanOrEqual(bar.y + bar.height)
 })
 
-test.describe('without JavaScript, the header still sticks', () => {
+test.describe('without JavaScript, the menu still sticks', () => {
   test.use({ javaScriptEnabled: false })
   test('on a ballot page', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(ABA)
     await page.mouse.wheel(0, 3000)
-    await expect.poll(async () => (await page.locator('.site-header').boundingBox())!.y).toBe(0)
+    await expect.poll(async () => (await page.getByRole('navigation', { name: 'Site' }).boundingBox())!.y).toBeCloseTo(0, 0)
   })
 })
 
@@ -692,30 +699,33 @@ test('no link is ever underlined, at rest, on hover or on focus; links in text a
   }
 })
 
-test('header buttons match: rectangles, same corners, height and border; the current one marked the same way', async ({ page }) => {
-  for (const width of [360, 390, 1280]) {
+test('header buttons match: rectangles, same corners, height and border; the page the visitor is on is the filled one', async ({ page }) => {
+  for (const width of [360, 390, 600, 1280]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const [path, current] of [['/election-day/', 'Election day'], ['/results/', 'Results'], ['/about/', 'About']] as const) {
+    const phone = width < 640
+    for (const [path, current] of [['/', 'Home'], ['/election-day/', 'Election day'], ['/results/', 'Results'], ['/about/', 'About']] as const) {
       await page.goto(path)
       const nav = page.getByRole('navigation', { name: 'Site' })
-      const looks = await Promise.all(['Election day', 'Results', 'About'].map(n => nav.getByRole('link', { name: n }).evaluate((a) => {
+      // a wide screen has no Home button: the name beside the mark goes there
+      await expect(nav.getByRole('link')).toHaveText([...(phone ? ['Home'] : []), 'Election day', 'Results', 'About'])
+      const looks = await Promise.all((await nav.getByRole('link').all()).map(l => l.evaluate((a) => {
         const box = a.querySelector('span')!
         const s = getComputedStyle(box)
         const r = box.getBoundingClientRect()
-        return { tap: a.getBoundingClientRect().height, h: r.height, w: r.width, radius: s.borderTopLeftRadius, border: s.borderTopWidth, bg: s.backgroundColor, current: a.getAttribute('aria-current') }
+        return { word: a.textContent, tap: a.getBoundingClientRect().height, h: r.height, w: r.width, left: r.left, right: r.right, radius: s.borderTopLeftRadius, border: s.borderTopWidth, bg: s.backgroundColor, current: a.getAttribute('aria-current') }
       })))
-      for (const l of looks) {
+      for (const [i, l] of looks.entries()) {
         expect(l.h, `${width} ${path}`).toBe(looks[0].h)
         expect(l.tap).toBeGreaterThanOrEqual(44) // still easy to tap
-        if (width < 480) expect(l.h).toBeLessThanOrEqual(28) // slim on phones
         expect(l.radius).toBe(looks[0].radius)
         expect(Number.parseFloat(l.radius)).toBeLessThanOrEqual(8) // gently rounded: never a pill or a circle
         expect(l.border).toBe('1px')
         expect(l.w).toBeGreaterThan(l.h) // a short word stays a rectangle
+        if (i) expect(l.left - looks[i - 1].right, `${width} ${path}`).toBeGreaterThanOrEqual(phone ? 8 : 6) // a clear gap between them
       }
       const marked = looks.filter(l => l.current)
-      expect(marked).toHaveLength(1)
-      expect(marked[0].bg, `${width} ${current}`).toBe('rgb(255, 255, 255)')
+      expect(marked.map(l => l.word), `${width} ${path}`).toEqual(phone || path !== '/' ? [current] : [])
+      for (const l of marked) expect(l.bg, `${width} ${current}`).toBe('rgb(255, 255, 255)')
       for (const l of looks.filter(x => !x.current)) expect(l.bg).not.toBe('rgb(255, 255, 255)')
     }
   }
