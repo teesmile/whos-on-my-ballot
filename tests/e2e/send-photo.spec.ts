@@ -134,6 +134,9 @@ test('send pressed while the photo is still opening: it goes as soon as it’s r
   await pickPhoto(page, await sharp({ create: { width: 900, height: 900, channels: 3, background: '#aa3311' } }).jpeg().toBuffer())
   await page.getByRole('button', { name: 'Send the photo' }).click()
   await expect(page.getByRole('button', { name: 'Sending...' })).toBeDisabled()
+  // nothing can put another candidate's name or another photo on the screen in the meantime
+  await expect(page.getByRole('button', { name: 'Change' })).toBeDisabled()
+  await expect(page.locator('input[type="file"]')).toBeDisabled()
   await expect(page.getByRole('heading', { name: 'We’ve got it. Thank you.' })).toBeVisible()
   expect(got).toHaveLength(1)
   const { width, height } = await sharp(got[0].photo as Buffer).metadata()

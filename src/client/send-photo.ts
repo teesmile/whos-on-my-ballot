@@ -220,9 +220,12 @@ function stop(text: string, at: HTMLElement) {
   at.focus()
 }
 
+/** While it sends, the candidate and the photo on the screen stay the ones being sent. */
 function sending(on: boolean) {
   send.disabled = on
   send.textContent = on ? 'Sending...' : 'Send the photo'
+  $<HTMLButtonElement>('change').disabled = on
+  fileBox.disabled = on
 }
 
 form.addEventListener('submit', async (e) => {
