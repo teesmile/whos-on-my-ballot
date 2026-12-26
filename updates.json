@@ -1,6 +1,393 @@
 {
- "updated": "2026-12-26T13:15:44.218Z",
+ "updated": "2026-12-26T16:12:30.962Z",
  "list": [
+  {
+   "slug": "inec-stops-giving-out-voters-cards-on-thursday-31-december",
+   "at": "2026-12-26T16:12:00.000Z",
+   "topic": "Voting",
+   "title": "INEC stops giving out voter’s cards on Thursday 31 December",
+   "text": [
+    "Permanent Voter Cards (PVCs) can be picked up until Thursday 31 December, at INEC’s local government offices in every state and its Area Council offices in the FCT. INEC’s notice leaves out public holidays, and the Federal Government has made Monday 28 December one. That leaves Tuesday, Wednesday and Thursday.",
+    "The cards are for people who registered in the last exercise, people who asked for a transfer or a replacement, and anyone who never collected an older one."
+   ],
+   "means": "If your card is still with INEC, go between Tuesday 29 and Thursday 31 December. INEC hasn’t announced any collection after that.",
+   "sources": [
+    {
+     "name": "INEC",
+     "url": "https://x.com/inecnigeria/status/2128904703673335944"
+    },
+    {
+     "name": "Channels TV",
+     "url": "https://www.channelstv.com/2026/12/04/inec-moves-pvc-collection-to-wards-nationwide-for-one-week/"
+    },
+    {
+     "name": "Legit.ng",
+     "url": "https://www.legit.ng/nigeria/1747787-breaking-fg-announces-public-holiday-christmas-boxing-day-celebrations-nigeria/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Voting: dates, times and what to bring",
+     "href": "/election-day/"
+    },
+    {
+     "text": "How to find your polling unit",
+     "href": "/about/find-your-polling-unit/"
+    }
+   ]
+  },
+  {
+   "slug": "police-arrest-adcs-candidate-for-kebbi-north-and-his-party-wants-him",
+   "at": "2026-12-26T16:11:00.000Z",
+   "topic": "Candidates",
+   "title": "Police arrest ADC’s candidate for Kebbi North, and his party wants him freed",
+   "text": [
+    "Police in Kebbi State said on Saturday 26 December that they’d arrested Ibrahim Mera, the ADC’s candidate for the Senate in Kebbi North, and three others. A man was killed on Thursday 24 December when an APC office in Gulma town was attacked while the ADC was campaigning there. The police say Mera is linked to the attackers and ignored several invitations to come in.",
+    "None of that has been tested in court. Atiku Abubakar, the party’s candidate for President, asked for Mera’s release the same day and called the arrest intimidation."
+   ],
+   "means": "Ibrahim Mera is still on INEC’s list for the Senate in Kebbi North, and so on this site.",
+   "sources": [
+    {
+     "name": "Leadership",
+     "url": "https://leadership.ng/kebbi-police-arrest-adc-senatorial-candidate-others-over-murder-of-apc-supporter/"
+    },
+    {
+     "name": "The Guardian",
+     "url": "https://guardian.ng/news/atiku-demands-immediate-release-of-kebbi-adc-candidate/"
+    },
+    {
+     "name": "New Telegraph",
+     "url": "https://newtelegraphng.com/kebbi-police-arrest-adc-senatorial-candidate-three-others-over-alleged-killing/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Every candidate for the Senate in Kebbi North",
+     "href": "/race/jan-2027-senate-kebbi-kebbi-north/"
+    }
+   ]
+  },
+  {
+   "slug": "how-to-download-your-voters-card-if-you-asked-inec-for-a-new-one",
+   "at": "2026-12-26T16:10:00.000Z",
+   "topic": "Voting",
+   "title": "How to download your voter’s card if you asked INEC for a new one",
+   "text": [
+    "INEC lets some people download and print their voter’s card. It’s for anyone who applied on its registration portal to move to another polling unit, to replace a lost or damaged card, or to correct their details. People who registered for the first time can’t use it and have to collect the card.",
+    "Go to cvr.inecnigeria.org, choose Get Downloadable PVC and sign in with the email address used for the application. Pick the application, save the slip and print it. If somebody else applied for you, the nearest INEC office can print it."
+   ],
+   "means": "Take the printed slip to your polling unit on election day. INEC says it’s good for voting.",
+   "sources": [
+    {
+     "name": "INEC",
+     "url": "https://inecnigeria.org/"
+    },
+    {
+     "name": "Vanguard",
+     "url": "https://www.vanguardngr.com/2026/12/how-to-download-your-pvc-online-inec/"
+    },
+    {
+     "name": "Dubawa",
+     "url": "https://dubawa.org/2027-election-all-you-need-to-know-about-downloadable-pvcs/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Voting: dates, times and what to bring",
+     "href": "/election-day/"
+    }
+   ]
+  },
+  {
+   "slug": "inecs-official-notice-of-the-elections-is-due-on-29-december",
+   "at": "2026-12-26T16:09:00.000Z",
+   "topic": "Voting",
+   "title": "INEC’s official notice of the elections is due on 29 December",
+   "text": [
+    "INEC has fixed Tuesday 29 December for its notice of poll, the formal notice of the elections. By law it comes out at least 14 days before election day and gives the date and hours of voting, who can vote and where the polling units are.",
+    "Two things are left on INEC’s timetable after that: the end of campaigns, which is 14 January for President and the National Assembly, and the voting itself. Election days are 16 January, and 6 February for Governor and the State Houses of Assembly."
+   ],
+   "means": "If the notice changes anything about where or when you vote, we’ll say so here.",
+   "sources": [
+    {
+     "name": "INEC",
+     "url": "https://www.inecnigeria.org/elections/calendar"
+    },
+    {
+     "name": "TVC News",
+     "url": "https://www.tvcnews.tv/inec-to-release-final-voters-register-tuesday-publishes-notice-of-poll-december-29/"
+    },
+    {
+     "name": "SaharaReporters",
+     "url": "https://saharareporters.com/2026/12/15/electoral-commission-inec-presents-1006million-voters-register-2027-elections-says"
+    },
+    {
+     "name": "BusinessDay",
+     "url": "https://businessday.ng/news/article/from-primaries-to-elections-important-dates-from-inec-2027-timetable/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Voting: dates, times and what to bring",
+     "href": "/election-day/"
+    }
+   ]
+  },
+  {
+   "slug": "court-removes-adcs-leaders-and-makes-no-order-on-atikus-candidacy",
+   "at": "2026-12-26T16:08:00.000Z",
+   "topic": "Courts",
+   "title": "Court removes ADC’s leaders and makes no order on Atiku’s candidacy",
+   "text": [
+    "The Court of Appeal in Abuja upheld a judgment on Wednesday 23 December that removes the African Democratic Congress (ADC) leadership headed by David Mark. The first reports said its candidates had gone too. The certified copy, as TheCable and ThisDay report it, holds no order against any candidate, and all three judges said nominations weren’t theirs to decide in this case. One of those candidates is Atiku Abubakar, who’s running for President.",
+    "Both sides read it their own way. The ADC says its candidates stand, and that it’ll take the leadership question to the Supreme Court. Daniel Bwala, an adviser to the President, says the judgment keeps the party out.",
+    "INEC says it’ll take a position once it has studied the certified copy. Its chairman said on 6 December that parties with cases in court stay on the ballot until the Supreme Court has ruled."
+   ],
+   "means": "Atiku Abubakar is still on INEC’s list for the ADC, and so on this site.",
+   "sources": [
+    {
+     "name": "TheCable",
+     "url": "https://www.thecable.ng/was-atiku-disqualified-or-not-the-confusing-details-of-appeal-courts-judgment/"
+    },
+    {
+     "name": "ThisDay",
+     "url": "https://www.thisdaylive.com/2026/12/25/atiku-other-adc-candidates-nominations-not-invalidated-appeal-court-ctc-document-reveals/"
+    },
+    {
+     "name": "Channels TV",
+     "url": "https://www.channelstv.com/2026/12/25/adc-ruling-leaves-atikus-ballot-status-unresolved/"
+    },
+    {
+     "name": "Daily Trust",
+     "url": "https://dailytrust.com/atikus-ticket-in-limbo/"
+    },
+    {
+     "name": "Channels TV (6 December)",
+     "url": "https://www.channelstv.com/2026/12/06/2027-polls-ballot-papers-will-include-all-candidates-despite-pending-court-cases-inec-chairman/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Every candidate for President",
+     "href": "/race/jan-2027-president/"
+    }
+   ]
+  },
+  {
+   "slug": "police-look-into-shots-fired-at-amaechis-convoy-in-rivers",
+   "at": "2026-12-26T16:07:00.000Z",
+   "topic": "Security",
+   "title": "Police look into shots fired at Amaechi’s convoy in Rivers",
+   "text": [
+    "The Rivers State police said on Thursday 24 December that they’d started an investigation into political violence in Ikwerre local government, and that anyone responsible would be brought to justice. The day before, bullets had hit the convoy of Rotimi Amaechi, the ADC’s candidate for Vice President, on its way to a campaign event in Isiokpo. He wasn’t hurt.",
+    "Amaechi blames politicians in the state and says the police were used against him. The police say they take no side, and they’ve asked every party to keep the peace."
+   ],
+   "sources": [
+    {
+     "name": "TheCable",
+     "url": "https://www.thecable.ng/police-launch-probe-into-shooting-involving-amaechis-convoy/"
+    },
+    {
+     "name": "Daily Trust",
+     "url": "https://dailytrust.com/police-probe-attack-on-amaechis-convoy/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Every candidate for President",
+     "href": "/race/jan-2027-president/"
+    }
+   ]
+  },
+  {
+   "slug": "court-says-the-ndc-cant-have-a-candidate-for-governor-of-kano",
+   "at": "2026-12-26T16:06:00.000Z",
+   "topic": "Courts",
+   "title": "Court says the NDC can’t have a candidate for Governor of Kano",
+   "text": [
+    "The Federal High Court in Kano ruled on Tuesday 22 December that the Nigeria Democratic Congress (NDC) can’t put anyone forward for Governor of Kano on 6 February. Justice Simon Amobeda said the party hadn’t met section 77 of the Electoral Act 2026, which asks parties to give INEC their register of members 21 days before their primaries.",
+    "The party had chosen Aminu Abdussalam Gwarzo. His movement, Kwankwasiyya, rejects the judgment and says it’ll take the matter further. The party’s chairman in Kano says it’ll still have a candidate."
+   ],
+   "means": "INEC’s list, and so this site, has no name beside the NDC in that race.",
+   "sources": [
+    {
+     "name": "Daily Trust",
+     "url": "https://dailytrust.com/court-bars-gwarzo-nami-from-kano-niger-govship-polls"
+    },
+    {
+     "name": "The Guardian",
+     "url": "https://guardian.ng/breakingnews/court-disqualifies-ndc-from-fielding-kano-governorship-candidate-in-2027-election/"
+    },
+    {
+     "name": "Voice of Nigeria",
+     "url": "https://von.gov.ng/court-bars-ndc-from-fielding-kano-governorship-candidate/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Every candidate for Governor of Kano",
+     "href": "/race/feb-2027-governor-kano/"
+    }
+   ]
+  },
+  {
+   "slug": "court-orders-inec-to-take-pdp-and-sdp-candidates-in-niger-off-its-list",
+   "at": "2026-12-26T16:05:00.000Z",
+   "topic": "Courts",
+   "title": "Court orders INEC to take PDP and SDP candidates in Niger off its list",
+   "text": [
+    "The Federal High Court in Minna ordered INEC on Monday 21 December to remove several candidates in Niger State from its list. Two of them are running for Governor: Muhammad Mamman Nami of the PDP and Mohammed Ndarani of the SDP. The APC brought the case.",
+    "Justice Abdullahi Muhammed Dan-Ige said their names weren’t in the registers of members their parties had given INEC. Both men say they’re still in the race, and that the judgment will be appealed."
+   ],
+   "means": "Both names are on INEC’s published list, which this site follows. If INEC changes the list, this site changes too.",
+   "sources": [
+    {
+     "name": "Daily Trust",
+     "url": "https://dailytrust.com/court-bars-gwarzo-nami-from-kano-niger-govship-polls"
+    },
+    {
+     "name": "The Guardian",
+     "url": "https://guardian.ng/politics/niger-court-bars-nami-ndarani-others-from-contesting-2027-elections/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Every candidate for Governor of Niger",
+     "href": "/race/feb-2027-governor-niger/"
+    }
+   ]
+  },
+  {
+   "slug": "election-materials-have-reached-more-than-20-states-inec-says",
+   "at": "2026-12-26T16:04:00.000Z",
+   "topic": "Voting",
+   "title": "Election materials have reached more than 20 states, INEC says",
+   "text": [
+    "INEC’s chairman, Joash Amupitan, said on Tuesday 22 December that the sensitive materials for January’s elections had reached more than 20 states. The printers take them straight to the Central Bank’s branch in each state, and they stay there until they go out for the polls.",
+    "The other materials are already in the states and moving down to local governments and wards. He was speaking to four election experts sent by the European Union, who’ll be here until the February elections are over and will give INEC a report."
+   ],
+   "sources": [
+    {
+     "name": "The Guardian",
+     "url": "https://guardian.ng/politics/2027-polls-inec-moves-sensitive-materials-to-cbn-branches-in-20-states/"
+    },
+    {
+     "name": "Vanguard",
+     "url": "https://www.vanguardngr.com/2026/12/2027-inec-deploys-sensitive-materials-in-over-20-states/"
+    }
+   ]
+  },
+  {
+   "slug": "inec-asks-phone-networks-to-stay-up-on-both-election-days",
+   "at": "2026-12-26T16:03:00.000Z",
+   "topic": "Results",
+   "title": "INEC asks phone networks to stay up on both election days",
+   "text": [
+    "INEC’s chairman, Joash Amupitan, asked the Nigerian Communications Commission (NCC) on Monday 21 December to keep networks working on both election days, in villages and riverside communities as well as towns. INEC’s machines need them to check voters in and to send each polling unit’s result to its results website, IReV.",
+    "He also said people inside and outside Nigeria had tried to interfere with INEC’s systems, and gave no details. The NCC’s answer was that it doesn’t expect a network failure that would put the elections at risk."
+   ],
+   "sources": [
+    {
+     "name": "The Guardian",
+     "url": "https://guardian.ng/news/inec-raises-alarm-over-foreign-hackers-as-ncc-promises-uninterrupted-network/"
+    },
+    {
+     "name": "SaharaReporters",
+     "url": "https://saharareporters.com/2026/12/21/inec-asks-nigerian-commission-ncc-avert-network-disruptions-during-2027-elections"
+    }
+   ],
+   "links": [
+    {
+     "text": "Where the results will be",
+     "href": "/results/"
+    }
+   ]
+  },
+  {
+   "slug": "police-chief-warns-against-vote-buying-and-violence-at-the-polls",
+   "at": "2026-12-26T16:02:00.000Z",
+   "topic": "Security",
+   "title": "Police chief warns against vote buying and violence at the polls",
+   "text": [
+    "The Inspector-General of Police, Olatunji Disu, warned politicians, parties and their supporters on Monday 21 December against buying votes, snatching ballot boxes, carrying arms and violence. Anyone who disrupts the elections will be dealt with under the law, he said, whatever their party or position.",
+    "He made each state’s commissioner personally responsible for security there, and said officers who take sides or look away from offences will be disciplined. Everyone sent out for the elections is to be trained by Friday 8 January."
+   ],
+   "means": "Officers have been told to give special attention to older voters and people with disabilities.",
+   "sources": [
+    {
+     "name": "The Whistler",
+     "url": "https://thewhistler.ng/2027-elections-igp-disu-warns-politicians-thugs-against-electoral-violence/"
+    },
+    {
+     "name": "Blueprint",
+     "url": "https://blueprint.ng/2027-igp-harps-on-professionalism-neutrality-as-nigeria-police-election-security-train-the-trainer-exercise-opens/"
+    },
+    {
+     "name": "Leadership",
+     "url": "https://leadership.ng/2027-disu-warns-politicians-against-vote-buying-electoral-violence/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Voting: dates, times and what to bring",
+     "href": "/election-day/"
+    }
+   ]
+  },
+  {
+   "slug": "court-orders-the-apc-to-choose-its-candidate-for-a-benue-seat-again",
+   "at": "2026-12-26T16:01:00.000Z",
+   "topic": "Courts",
+   "title": "Court orders the APC to choose its candidate for a Benue seat again",
+   "text": [
+    "The Federal High Court in Abuja set aside the APC’s primary election for Buruku, a House of Representatives seat in Benue State, on Friday 18 December. Justice Inyang Ekwo said it had never been completed: results from two of the 13 wards were missing.",
+    "The judge gave the party 10 days to hold a new one in all 13 wards, with INEC watching. The case came from Gideon-Dooyum Inyom, who was announced as the winner in May before the party put Sekav Dzua Iyortyom, the seat’s present member, in his place. The court didn’t declare either of them the candidate."
+   ],
+   "means": "INEC’s list, which this site follows, still has Sekav Dzua Iyortyom for the APC in Buruku.",
+   "sources": [
+    {
+     "name": "Premium Times",
+     "url": "https://www.premiumtimesng.com/regional/north-central/933464-court-nullifies-apc-primary-for-benue-constituency-orders-fresh-election.html"
+    },
+    {
+     "name": "BusinessDay",
+     "url": "https://businessday.ng/politics/article/2027-court-orders-fresh-apc-primary-in-benue-constituency-within-10-days/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Every candidate for Buruku, House of Representatives",
+     "href": "/race/jan-2027-house-benue-buruku/"
+    }
+   ]
+  },
+  {
+   "slug": "100-7-million-people-are-on-the-final-register-of-voters",
+   "at": "2026-12-26T16:00:00.000Z",
+   "topic": "Voting",
+   "title": "100.7 million people are on the final register of voters",
+   "text": [
+    "INEC gave the political parties the final register of voters on Tuesday 15 December. It has 100,679,324 names: 52,102,801 women and 48,576,523 men. The list INEC put up in October had 103,428,715, before double registrations and other invalid entries came off and before voters who’d been left out were put back.",
+    "The names that came off are on INEC’s website, polling unit by polling unit."
+   ],
+   "means": "Check that your name is on the register, and at which polling unit, before you travel to vote.",
+   "sources": [
+    {
+     "name": "SaharaReporters",
+     "url": "https://saharareporters.com/2026/12/15/electoral-commission-inec-presents-1006million-voters-register-2027-elections-says"
+    },
+    {
+     "name": "Legit.ng",
+     "url": "https://legit.ng/politics/1746820-2027-elections-inec-presents-final-register-1006-million-voters-warns-audit"
+    }
+   ],
+   "links": [
+    {
+     "text": "How to find your polling unit",
+     "href": "/about/find-your-polling-unit/"
+    }
+   ]
+  },
   {
    "slug": "send-a-candidate-photo",
    "at": "2026-12-25T19:30:00.000Z",
