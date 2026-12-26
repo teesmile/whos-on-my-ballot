@@ -489,6 +489,14 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 .rt-party { color: var(--muted); font-size: 0.85rem; }
 .rt-bar { display: block; height: 8px; margin-top: 0.3rem; border-radius: 999px; background: var(--line-soft); }
 .rt-bar > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--fg); }
+/* Phones: the logo and the face sit above the name, so a name gets the column's whole width and is not split in the middle of a
+   word, and Votes and Share are only as wide as what they hold. */
+@media (max-width: 34.99rem) {
+  .results-table thead th, .results-table th, .results-table td { padding-inline: 0; }
+  .results-table .num { width: 1px; padding-inline-start: 0.7rem; white-space: nowrap; }
+  .rt-cand { flex-direction: column; align-items: stretch; gap: 0.4rem; }
+  .rt-who { flex: none; }
+}
 .pending { color: var(--muted); font-size: 0.82rem; }
 .state-map { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 30rem; }
 .state-map li { aspect-ratio: 1; min-height: 40px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 8px; font-size: 0.78rem; font-weight: 800; color: var(--muted); background: #fff; }

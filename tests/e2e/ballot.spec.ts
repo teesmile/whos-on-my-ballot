@@ -843,3 +843,37 @@ test('tapping a state tile fills it solid green with white text at once, before 
   const look = await tile.evaluate(a => ({ tapped: a.classList.contains('tapped'), bg: getComputedStyle(a).backgroundColor, fg: getComputedStyle(a).color }))
   expect(look).toEqual({ tapped: true, bg: 'rgb(0, 135, 81)', fg: 'rgb(255, 255, 255)' })
 })
+
+// Results on phones (owner, 25 Dec 2026): the table stays inside its card and no name is split in the middle of a word, with
+// room for a long vote count. Measured with Liberation Sans (Arial's widths); a wider font may split the very longest names.
+test('results: the table fits its card on a phone, and every name stays whole', async ({ browser }) => {
+  for (const width of [320, 360, 412, 540]) {
+    const context = await browser.newContext({ bypassCSP: true, viewport: { width, height: 800 } })
+    const page = await context.newPage()
+    for (const path of ['/results/', '/results/governor/adamawa/', '/results/governor/abia/', '/results/governor/lagos/']) {
+      for (const font of ['"Liberation Sans", Arial, sans-serif', '"DejaVu Sans", Verdana, sans-serif']) {
+        await page.goto(path)
+        await page.addStyleTag({ content: `body { font-family: ${font} !important }` })
+        const m = await page.evaluate(() => {
+          const table = document.querySelector('.results-table')!
+          table.querySelectorAll('tbody td:nth-child(2) > span').forEach((s) => { s.textContent = '0,000,000' }) // the width of a national count
+          const split: string[] = []
+          for (const n of [...table.querySelectorAll('.rt-name')].flatMap(e => [...e.childNodes]).filter(c => c instanceof Text)) {
+            for (const w of n.data.matchAll(/[^\s-]+/g)) {
+              const range = document.createRange()
+              range.setStart(n, w.index)
+              range.setEnd(n, w.index + w[0].length)
+              if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) split.push(w[0])
+            }
+          }
+          return { over: table.getBoundingClientRect().right - table.parentElement!.getBoundingClientRect().right, sideways: document.documentElement.scrollWidth - innerWidth, split }
+        })
+        const why = `${width} ${path} ${font.split(',')[0]} ${JSON.stringify(m)}`
+        expect(m.over, why).toBeLessThanOrEqual(0.5)
+        expect(m.sideways, why).toBeLessThanOrEqual(0)
+        if (width >= 360 && font.startsWith('"Lib')) expect(m.split, why).toEqual([])
+      }
+    }
+    await context.close()
+  }
+})
