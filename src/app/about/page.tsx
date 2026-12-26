@@ -152,8 +152,9 @@ export default function About() {
         One page sends something to us, and only when you press send:
         {' '}
         <a href={PHOTO_PATH}>the photo page</a>
-        . We get the photo and the candidate you picked, with the link and the email address if you add them, as an email carried by Resend.
-        The place and time a phone stores inside a photo are left out. Nothing you send is kept on this site.
+        . We get the photo and the candidate you picked, with the link and the email address if you add them, as an email. Resend carries
+        that email for us and keeps its record of it for 30 days. The place and time a phone stores inside a photo are left out, and nothing
+        you send is kept on this site.
       </p>
       <p>
         The pages are served by Vercel, which receives each request (including your IP address) in order to deliver the page.
