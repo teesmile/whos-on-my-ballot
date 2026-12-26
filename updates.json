@@ -1,0 +1,83 @@
+{
+ "updated": "2026-12-26T13:15:44.218Z",
+ "list": [
+  {
+   "slug": "send-a-candidate-photo",
+   "at": "2026-12-25T19:30:00.000Z",
+   "topic": "This site",
+   "title": "You can now send a candidate’s photo from this site",
+   "text": [
+    "On 25 December 2026, 1,255 of the 15,137 named candidates on this site have a photo. If you have a photo of any other candidate, a new page takes it: pick the state and the name, add the picture and press send.",
+    "Every candidate without a photo also has a button on their own page that opens it with their name already picked. Each photo is checked before it goes on the site."
+   ],
+   "sources": [
+    {
+     "name": "This site",
+     "url": "https://whosonmyballot.ng/send-photo/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Send a candidate’s photo",
+     "href": "/send-photo/"
+    },
+    {
+     "text": "How photos are chosen",
+     "href": "/about/#photos"
+    }
+   ]
+  },
+  {
+   "slug": "candidate-photos-1199",
+   "at": "2026-11-16T09:00:00.000Z",
+   "topic": "This site",
+   "title": "1,199 candidates now have a photo on the site",
+   "text": [
+    "On 16 November 2026, 1,199 of the 15,137 named candidates on this site have a photo, in 908 of the 1,489 races. Each one comes from a source that names the candidate, and each is checked against the gender and age INEC printed for them.",
+    "Every candidate without a photo shows the same plain placeholder."
+   ],
+   "sources": [
+    {
+     "name": "This site",
+     "url": "https://whosonmyballot.ng/about/photo-credits/"
+    }
+   ],
+   "links": [
+    {
+     "text": "How photos are chosen",
+     "href": "/about/#photos"
+    },
+    {
+     "text": "Photo credits",
+     "href": "/about/photo-credits/"
+    }
+   ]
+  },
+  {
+   "slug": "site-live-2027",
+   "at": "2026-11-16T08:00:00.000Z",
+   "topic": "This site",
+   "title": "Who’s on my ballot? is live for the 2027 elections",
+   "text": [
+    "This site shows every race on the ballot at each polling unit in Nigeria’s 2027 general elections, with every candidate side by side. The candidates are those on INEC’s final lists, updated on 31 October 2026: 15,137 named candidates for President, Governor, the Senate, the House of Representatives and the State Houses of Assembly.",
+    "Voting is on 16 January 2027 for President, the Senate and the House of Representatives, and on 6 February 2027 for Governor in 28 states and for the State Houses of Assembly. You can find your ballot by state, LGA, ward and polling unit, by the code on your voter’s card, or by searching for a landmark near where you vote."
+   ],
+   "sources": [
+    {
+     "name": "This site",
+     "url": "https://whosonmyballot.ng/about/"
+    }
+   ],
+   "links": [
+    {
+     "text": "Find your ballot",
+     "href": "/"
+    },
+    {
+     "text": "Every candidate for President",
+     "href": "/race/jan-2027-president/"
+    }
+   ]
+  }
+ ]
+}
