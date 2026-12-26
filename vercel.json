@@ -4,6 +4,12 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "out",
   "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/api/send-photo/",
+      "destination": "/api/send-photo"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

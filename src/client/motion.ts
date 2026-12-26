@@ -48,7 +48,7 @@ export function motion() {
  * Tapping a tile (state, LGA, ward, polling unit) or an outlined button fills it solid green at once (owner feedback, 11 Nov
  * 2026); the stylesheet does it while the finger is down (:active), and this keeps it filled until the next page opens.
  */
-export const TAP = '.link-list a, .pu-list a, .result a:not(.btn), button.btn-share, button.btn-quiet, .race-tabs a'
+export const TAP = '.link-list a, .pu-list a, .result a:not(.btn), .photo-hits li button, button.btn-share, button.btn-quiet, .race-tabs a'
 
 export function tapFeedback() {
   const root = document.documentElement

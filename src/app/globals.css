@@ -540,11 +540,43 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 /* Tapping a tile (state, LGA, ward, polling unit) or an outlined button fills it solid green with white text at once, and it
    stays filled until the next page opens (the page script keeps it with .tapped; :active covers no script). Last in the
    stylesheet, so a phone's sticky hover never paints over it. */
-:is(.link-list a, .pu-list a, .result a:not(.btn), button.btn-share, button.btn-quiet, .race-tabs a):is(:active, .tapped) {
+:is(.link-list a, .pu-list a, .result a:not(.btn), .photo-hits li button, button.btn-share, button.btn-quiet, .race-tabs a):is(:active, .tapped) {
   background: var(--green); border-color: var(--green); color: #fff; transition: none;
 }
-:is(.link-list a, .pu-list a, .result a:not(.btn), button.btn-share, button.btn-quiet, .race-tabs a):is(:active, .tapped) :is(*, .code) { color: #fff; }
+:is(.link-list a, .pu-list a, .result a:not(.btn), .photo-hits li button, button.btn-share, button.btn-quiet, .race-tabs a):is(:active, .tapped) :is(*, .code) { color: #fff; }
 :is(.race-tabs a):is(:active, .tapped) .tab-count { background: #fff; color: var(--green-deep); border-color: #fff; }
+
+/* Sending a photo (owner, 25 Dec 2026). On the page of a candidate without one, the button sits beside the empty face: next to
+   it on a phone, under it on a wide screen. */
+.photo-ask { align-self: center; }
+.photo-ask p { margin: 0 0 0.4rem; font-weight: 700; }
+.profile:has(.photo-ask) { grid-template-columns: auto minmax(0, 1fr); }
+.profile:has(.photo-ask) .profile-text { grid-column: 1 / -1; }
+@media (min-width: 40rem) {
+  .profile:has(.photo-ask) { grid-template-rows: auto 1fr; }
+  .profile:has(.photo-ask) .profile-text { grid-column: 2; grid-row: 1 / 3; }
+  .photo-ask { grid-column: 1; align-self: start; text-align: center; }
+}
+/* The photo page: one column of short panels and the send button last, as wide as they are. */
+.photo-form, .photo-done { max-width: 40rem; }
+.photo-form .panel > h2 { margin-bottom: 0.4rem; }
+.photo-form label:not(.btn) { display: block; font-weight: 700; margin: 0.85rem 0 0.35rem; }
+.photo-hits p { margin: 0.75rem 0 0.5rem; }
+.photo-hits ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.photo-hits li button { width: 100%; display: grid; justify-content: start; justify-items: start; gap: 0.1rem; text-align: left; background: var(--bg); color: var(--fg); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.photo-hits li button span { font-weight: 400; color: var(--muted); font-size: 0.92rem; }
+.photo-hits li button:hover { border-color: var(--green-strong); background: var(--panel); }
+.photo-chosen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; background: var(--panel); border-left: 5px solid var(--green-deep); border-radius: 10px; padding: 0.75rem 1rem; }
+.photo-chosen p { margin: 0; display: grid; gap: 0.1rem; overflow-wrap: anywhere; }
+.photo-chosen .hint { grid-column: 1 / -1; }
+.photo-add { text-align: center; margin: 0.75rem 0 0.25rem; }
+.photo-add input:focus-visible + .btn { outline: 3px solid var(--green-strong); outline-offset: 2px; }
+.photo-preview canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 18rem; margin: 0.75rem auto; border: 1px solid var(--line); border-radius: 12px; }
+.photo-status { margin: 0.75rem 0; font-weight: 700; }
+.photo-status:empty { margin: 0; }
+.photo-send { width: 100%; }
+button:disabled { background: var(--panel); border-color: var(--line); color: var(--muted); cursor: default; }
+.photo-done h2:focus { outline: none; }
 
 /* Updates (owner, 15 Nov 2026): a dated list, one page per entry, and a home-page card with the latest two. */
 .updates { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.5rem; }

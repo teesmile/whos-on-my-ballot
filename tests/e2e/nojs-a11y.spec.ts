@@ -16,6 +16,8 @@ const PAGES = [
   '/c/jan-2027-president-ndc/',
   '/c/jan-2027-president-a/',
   '/c/jan-2027-house-lagos-eti-osa-ndc/',
+  '/c/feb-2027-sha-kano-gwale-ndc/',
+  '/send-photo/',
   '/corrections/',
   '/about/',
   '/about/find-your-polling-unit/',

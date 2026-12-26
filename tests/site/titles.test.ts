@@ -56,15 +56,14 @@ describe('race and candidate titles', () => {
 
 // The line for candidates under the share buttons (owner, 25 Nov 2026, D-101).
 describe('candidate page line for candidates', () => {
-  test('every named candidate page has it once, with a prefilled photo email to the corrections address', async () => {
+  test('every named candidate page has it once, and it opens the photo page with that candidate picked (owner, 25 Dec 2026)', async () => {
     const fs = await import('node:fs')
-    const { CORRECTIONS_EMAIL } = await import('@/lib/site')
-    const ids = ['jan-2027-president-ndc', 'feb-2027-governor-taraba-apc', 'jan-2027-house-lagos-ikeja-ndc', 'feb-2027-sha-ekiti-ikole-i-adc']
-    for (const id of ids) {
+    const ids = [['00', 'jan-2027-president-ndc'], ['34', 'feb-2027-governor-taraba-apc'], ['24', 'jan-2027-house-lagos-ikeja-ndc'], ['13', 'feb-2027-sha-ekiti-ikole-i-adc']]
+    for (const [state, id] of ids) {
       const html = fs.readFileSync(`out/c/${id}/index.html`, 'utf8')
       const line = html.match(/<p class="share-note">(.*?)<\/p>/s)?.[1] ?? ''
-      expect(line.replace(/<[^>]+>|<!-- -->/g, ''), id).toBe(`Is this you? Share your ballot card with your supporters. Photo missing or wrong? Send one to ${CORRECTIONS_EMAIL}.`)
-      expect(line, id).toContain(`href="mailto:${CORRECTIONS_EMAIL}?subject=Candidate%20photo%3A%20`)
+      expect(line.replace(/<[^>]+>|<!-- -->/g, ''), id).toBe(`Is this you? Share your ballot card with your supporters. Photo missing or wrong? Send us the right one.`)
+      expect(line, id).toContain(`href="/send-photo/#${state}/${id}"`)
       expect(html.match(/class="share-note"/g)?.length, id).toBe(1)
     }
   })

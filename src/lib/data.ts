@@ -9,7 +9,9 @@ import path from 'node:path'
 
 import { ballotPath, febBallotPath, slug, type StateSearchData } from './core'
 import { placeName } from './names'
+import { NATIONAL, type PhotoData } from './photo-form'
 import { plainDashes } from './plain'
+import { raceTitle } from './share'
 
 const DIR = path.join(process.cwd(), 'data', 'generated')
 // Every read for display: INEC's long dashes become plain hyphens (the files keep INEC's text).
@@ -456,6 +458,23 @@ export function stateSearchData(code: string): StateSearchData {
       ] as [string, string, string, [string, string][], string]),
     ] as StateSearchData['lgas'][number]),
   }
+}
+
+/** The state code a race belongs to, as in /data/pu/SS.json; the President's race belongs to none. */
+export function raceStateCode(r: Pick<Race, 'state'>): string {
+  if (!r.state) return NATIONAL
+  const s = load().states.find(x => x.name === r.state)
+  if (!s) throw new Error(`no state code for ${r.state}`)
+  return s.code
+}
+
+/** The named candidates of one state (or of the President's race), for the photo page: race, party, name, and whether the
+ *  site already has a photo. The browser fetches it only after a visitor picks that state. */
+export function photoData(code: string): PhotoData {
+  const list = allRaces().filter(r => raceStateCode(r) === code).map((r): PhotoData['races'][number] => [
+    r.id, raceTitle(r), r.candidates.filter(c => c.candidate.name).map(c => [c.party, c.candidate.name, photo(c.id) ? 1 : 0]),
+  ])
+  return { code, name: code === NATIONAL ? 'President' : stateGeo(code).name, races: list.filter(([, , p]) => p.length > 0) }
 }
 
 export interface ElectionDayData {

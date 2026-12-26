@@ -3,6 +3,7 @@ import type { MetadataRoute } from 'next'
 import { CONTENT_DATES } from '@/lib/content-dates'
 import { allCandidates, allRaces, ballots, febBallots, febRaces, geographyContentDate, presidentialRace, race, raceContentDate, stateGeo, states } from '@/lib/data'
 import { slug } from '@/lib/core'
+import { PHOTO_PATH } from '@/lib/photo-form'
 import { absolute } from '@/lib/seo'
 import { creditGroups, groupDate } from '@/components/PhotoCredits'
 import { updatePath, updates } from '@/lib/updates'
@@ -26,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...updates().map(u => entry(updatePath(u), u.date)),
     entry('/election-day/', CONTENT_DATES['election-day']),
     entry('/corrections/', CONTENT_DATES.corrections),
+    entry(PHOTO_PATH, CONTENT_DATES['send-photo']),
     entry('/results/', CONTENT_DATES.results),
     ...febRaces().filter(r => r.office === 'governor').map(r => entry(`/results/governor/${slug(r.state ?? '')}/`, CONTENT_DATES.results)),
     ...allRaces().map(r => entry(racePath(r.id), raceContentDate(r))),

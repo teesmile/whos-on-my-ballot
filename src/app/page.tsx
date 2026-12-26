@@ -9,6 +9,7 @@ import { Steps } from '@/components/Steps'
 import { states } from '@/lib/data'
 import { updatePath, updates } from '@/lib/updates'
 import { formatDate } from '@/components/Candidate'
+import { PHOTO_PATH } from '@/lib/photo-form'
 import { homeGraph, pageMeta } from '@/lib/seo'
 import { CODE_EXAMPLE, HOME_TITLE, SITE_DESCRIPTION } from '@/lib/site'
 
@@ -112,7 +113,13 @@ export default function Home() {
         <p className="action-buttons"><a className="btn" href="/updates/">All updates</a></p>
       </section>
 
-      <p className="quiet">We never ask for your name or any personal details, and we don’t look you up anywhere.</p>
+      <section aria-labelledby="send-photo" className="panel photo-card">
+        <h2 id="send-photo">Have a candidate’s photo? Send it.</h2>
+        <p>Most candidates still have no photo here. Pick the name, add the picture, and we’ll check it and put it on the site.</p>
+        <p className="action-buttons"><a className="btn" href={PHOTO_PATH}>Send a photo</a></p>
+      </section>
+
+      <p className="quiet">Finding your ballot never needs your name or any personal details, and we don’t look you up anywhere.</p>
       <p className="go"><a className="btn" href="/about/find-your-polling-unit/">How to find your polling unit</a></p>
       <CivicNote />
     </>

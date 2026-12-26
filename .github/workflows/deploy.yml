@@ -1,0 +1,32 @@
+name: Put the site live
+# By hand only (owner, 25 Dec 2026): Actions, "Put the site live", Run workflow. It publishes the default branch as it stands
+# and then removes the older deployments (D-097). The INEC watch publishes its own changes in the same way, by itself.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: put-live
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_dmC0q7zMiJBPONBvHw2FAaPS
+  VERCEL_PROJECT_ID: prj_IdmOT8MDuQF3CMJk1q7MZcEXuKHK
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  live:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i -g vercel@65.12.1 > /dev/null
+      # Vercel builds the site itself, with the same command as everywhere else (vercel.json).
+      - run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+      - run: node scripts/vercel-prune.mjs
