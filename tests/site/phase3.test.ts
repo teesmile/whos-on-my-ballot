@@ -86,7 +86,9 @@ describe('presidential background (D-013)', () => {
 describe('links', () => {
   it('every internal link on every page resolves to a built file (no broken links)', () => {
     const broken: string[] = []
-    const exists = new Map<string, boolean>()
+    // the Updates pages are made when somebody asks for them (api/updates.ts), so there is no file to find
+    const { rewrites } = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string }[] }
+    const exists = new Map<string, boolean>(['/updates/', '/updates/feed.xml'].map(p => [p, rewrites.some(r => r.source === p)]))
     for (const f of [...walk(OUT)].filter(x => x.endsWith('.html'))) {
       for (const [, href] of fs.readFileSync(f, 'utf8').matchAll(/href="(\/[^"#]*)/g)) {
         if (!exists.has(href)) {

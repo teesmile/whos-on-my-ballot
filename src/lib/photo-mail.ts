@@ -34,7 +34,7 @@ const line = (form: FormData, key: string, max: number): string => {
 }
 
 /** Only our own page may post here. A browser puts the page's own address on every such request and no page can change it. */
-function fromOurPage(req: Request): boolean {
+export function fromOurPage(req: Request): boolean {
   if (req.headers.get('sec-fetch-site') === 'same-origin') return true
   try {
     return new URL(req.headers.get('origin') ?? '').host === (req.headers.get('x-forwarded-host') ?? req.headers.get('host'))

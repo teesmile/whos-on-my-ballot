@@ -7,8 +7,6 @@ import { JsonLd } from '@/components/JsonLd'
 import { NigeriaMark } from '@/components/NigeriaMark'
 import { Steps } from '@/components/Steps'
 import { states } from '@/lib/data'
-import { updatePath, updates } from '@/lib/updates'
-import { formatDate } from '@/components/Candidate'
 import { PHOTO_PATH } from '@/lib/photo-form'
 import { homeGraph, pageMeta } from '@/lib/seo'
 import { CODE_EXAMPLE, HOME_TITLE, SITE_DESCRIPTION } from '@/lib/site'
@@ -36,12 +34,19 @@ export default function Home() {
           </p>
         </div>
         <Countdown headingLevel={2} />
+        {/* The newest four headlines come in by the page script (client/latest.ts); the two buttons are always there. */}
+        <section aria-labelledby="updates" className="panel updates-card">
+          <h2 id="updates">Latest updates</h2>
+          <p className="panel-intro">What’s happening in the elections, through the day.</p>
+          <ul className="updates-latest" data-latest />
+          <p className="action-buttons">
+            <a className="btn" href="/updates/">All updates</a>
+            <a className="btn btn-secondary" href="/updates/#email">Get them by email</a>
+          </p>
+        </section>
         <section aria-labelledby="results-card" className="panel results-card">
           <h2 id="results-card">Results</h2>
-          <p>
-            Results for President will appear on this site from 16 January 2027, and for Governor from 6 February 2027. Every figure will show
-            its source and the time it was published.
-          </p>
+          <p>For President from 16 January 2027, and for Governor from 6 February 2027. Every figure shows its source and its time.</p>
           <p className="action-buttons"><a className="btn" href="/results/">Go to the results page</a></p>
         </section>
       </section>
@@ -98,19 +103,6 @@ export default function Home() {
         <noscript>
           <p>Finding by code needs JavaScript. Pick your state above and go through your LGA and ward instead.</p>
         </noscript>
-      </section>
-
-      <section aria-labelledby="updates" className="panel updates-card">
-        <h2 id="updates">Updates</h2>
-        <ul className="updates-latest">
-          {updates().slice(0, 2).map(u => (
-            <li key={u.slug}>
-              <time dateTime={u.date}>{formatDate(u.date)}</time>
-              <a href={updatePath(u)}>{u.headline}</a>
-            </li>
-          ))}
-        </ul>
-        <p className="action-buttons"><a className="btn" href="/updates/">All updates</a></p>
       </section>
 
       <section aria-labelledby="send-photo" className="panel photo-card">

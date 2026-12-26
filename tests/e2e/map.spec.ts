@@ -48,11 +48,13 @@ for (const width of [320, 360, 768, 1024, 1440, 1920]) {
   })
 }
 
-// Header on phones (owner, 25 Dec 2026): the name on one line in its own row, and under it the four buttons in one row, 8 px
-// apart, with every word inside its button. Measured with Liberation Sans (Arial's widths) and with a wider fallback font.
+// Header on phones (owner, 25 Dec 2026): the name on one line in its own row, and under it the five buttons in one row, 8 px
+// apart, with every word inside its button. Measured with Liberation Sans (Arial's widths, a little wider than the letters on
+// Android and iPhone) and with DejaVu Sans, far wider than any phone's own font: there the gaps may narrow on a small screen
+// now that there are five (26 Dec 2026), but the buttons still stay apart, in one row and on the screen.
 for (const width of [320, 360, 390, 412, 600]) {
   for (const font of ['"Liberation Sans", Arial, sans-serif', '"DejaVu Sans", Verdana, sans-serif']) {
-    test(`header at ${width} px (${font.split(',')[0]}): the name on its own row, four spaced buttons under it`, async ({ browser }) => {
+    test(`header at ${width} px (${font.split(',')[0]}): the name on its own row, five spaced buttons under it`, async ({ browser }) => {
       const context = await browser.newContext({ bypassCSP: true, viewport: { width, height: 700 } })
       const page = await context.newPage()
       await page.goto('/about/')
@@ -75,14 +77,15 @@ for (const width of [320, 360, 390, 412, 600]) {
       const why = JSON.stringify(m)
       expect(m.lines, why).toBe(1)
       expect(m.textRight, why).toBeLessThanOrEqual(m.head[1])
-      expect(m.buttons, why).toHaveLength(4)
+      expect(m.buttons, why).toHaveLength(5)
       for (const [i, b] of m.buttons.entries()) {
         expect(b.top, why).toBe(m.buttons[0].top) // one row
         expect(b.top, why).toBeGreaterThanOrEqual(m.textBottom) // under the name
         expect(b.lines, why).toBe(1)
         expect(b.spare, why).toBeGreaterThanOrEqual(3) // the word keeps clear of its button's edges
-        if (i) expect(b.left - m.buttons[i - 1].right, why).toBeGreaterThanOrEqual(7.9)
+        if (i) expect(b.left - m.buttons[i - 1].right, why).toBeGreaterThanOrEqual(font.includes('DejaVu') && width < 400 ? 2 : 7.9)
       }
+      expect(m.buttons.at(-1)!.right, why).toBeLessThanOrEqual(width - 8)
       expect(m.sw).toBeLessThanOrEqual(width)
       await context.close()
     })

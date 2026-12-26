@@ -65,18 +65,22 @@ test.describe('without JavaScript', () => {
 
 test('keyboard: the code lookup works with the keyboard alone', async ({ page }) => {
   await page.goto('/')
-  // The guided path comes first: header, the hero's two buttons and the countdown's source, the 37 states, the landmark
-  // search (state, then search box and button; the LGA list stays disabled until a state is chosen), then the code shortcut.
+  await page.getByRole('region', { name: 'Latest updates' }).scrollIntoViewIfNeeded() // the headlines come in as it nears
+  await expect(page.getByRole('region', { name: 'Latest updates' }).getByRole('listitem')).toHaveCount(4)
+  // The guided path comes first: header, the hero's two buttons and the countdown's source, the newest headlines and their two
+  // buttons, the results page, the 37 states, the landmark search (state, then search box and button; the LGA list stays
+  // disabled until a state is chosen), then the code shortcut.
   const order: string[] = []
-  for (let i = 0; i < 60 && order.at(-1) !== 'code'; i++) {
+  for (let i = 0; i < 70 && order.at(-1) !== 'code'; i++) {
     await page.keyboard.press('Tab')
     order.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim() || ''))
   }
-  expect(order.slice(0, 8)).toEqual(['Skip to content', 'Who’s on my ballot?', 'Home', 'Election day', 'Results', 'About', 'Pick your state', 'Search by a landmark'])
-  expect(order[8]).toMatch(/^Dates: /)
-  expect(order[9]).toBe('Go to the results page')
-  expect(order.slice(10, 47)).toHaveLength(37)
-  expect(order.slice(47)).toEqual(['home-state', 'home-q', 'Search', 'code'])
+  expect(order.slice(0, 8)).toEqual(['Skip to content', 'Who’s on my ballot?', 'Home', 'Updates', 'Voting', 'Results', 'About', 'Pick your state'])
+  expect(order[8]).toBe('Search by a landmark')
+  expect(order[9]).toMatch(/^Dates: /)
+  expect(order.slice(10, 17)).toEqual([expect.any(String), expect.any(String), expect.any(String), expect.any(String), 'All updates', 'Get them by email', 'Go to the results page'])
+  expect(order.slice(17, -4)).toHaveLength(37)
+  expect(order.slice(-4)).toEqual(['home-state', 'home-q', 'Search', 'code'])
   await expect(page.getByLabel(/Code on your voter’s card/)).toBeFocused()
   await page.keyboard.type('01/01/01/001')
   await page.keyboard.press('Enter')

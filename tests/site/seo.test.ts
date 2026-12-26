@@ -24,6 +24,8 @@ const pages: [string, string][] = [...walk(OUT)]
   .map(p => [p, fs.readFileSync(path.join(OUT, p, 'index.html'), 'utf8')])
 const head = (h: string) => h.split('</head>')[0]
 const meta = (h: string, attr: string, key: string) => new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`).exec(head(h))?.[1]
+/** The pages search engines are asked to list: the others say noindex, such as what the email box leads to. */
+const listedPages = pages.filter(([, h]) => !/<meta name="robots" content="noindex/.test(head(h)))
 const unescape = (s: string) => s.replaceAll('&amp;', '&').replaceAll('&#x27;', '\'').replaceAll('&quot;', '"')
 
 describe('one address, canonical everywhere', () => {
@@ -120,7 +122,8 @@ describe('sitemap and robots.txt', () => {
   it('lists every indexable page once, and nothing else', () => {
     const listed = entries.map(([u]) => u)
     expect(new Set(listed).size).toBe(listed.length)
-    expect(new Set(listed)).toEqual(new Set(pages.map(([p]) => `${SITE_URL}${p}`)))
+    expect(new Set(listed)).toEqual(new Set(listedPages.map(([p]) => `${SITE_URL}${p}`)))
+    expect(pages.length - listedPages.length).toBe(3)
   })
 
   it('dates each page by its content, not by the build', () => {
@@ -138,8 +141,8 @@ describe('sitemap and robots.txt', () => {
     expect(date('/c/jan-2027-president-ndc/')).toBe('2026-11-15') // the PDP candidate's official photo, 15 Nov
   })
 
-  it('robots.txt allows the site, keeps the search data out and links the sitemap', () => {
-    expect(fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8')).toBe(`User-Agent: *\nAllow: /\nDisallow: /data/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`)
+  it('robots.txt allows the site, keeps the search data and the functions out and links both sitemaps', () => {
+    expect(fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8')).toBe(`User-Agent: *\nAllow: /\nDisallow: /data/\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\nSitemap: ${SITE_URL}/updates/sitemap.xml\n`)
   })
 })
 
@@ -166,7 +169,7 @@ describe('structured data', () => {
   })
 
   it('never describes a person, and links no profiles', () => {
-    for (const [p, h] of pages) {
+    for (const [p, h] of listedPages) {
       const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(h)![1]
       expect(block.includes('"Person"') || block.includes('sameAs'), p).toBe(false)
     }

@@ -55,7 +55,8 @@ describe('election-day page', () => {
       const rel = `/${path.relative(OUT, path.dirname(f)).split(path.sep).join('/')}/`.replace('//', '/')
       const mark = (section: string) => (rel === section ? ' aria-current="page"' : rel.startsWith(section) ? ' aria-current="true"' : '')
       expect(page, f).toContain(`<a href="/" class="site-nav site-nav-home"${f === path.join(OUT, 'index.html') ? ' aria-current="page"' : ''}><span>Home</span></a>`)
-      expect(page, f).toContain(`<a href="/election-day/" class="site-nav"${mark('/election-day/')}><span>Election day</span></a>`)
+      expect(page, f).toContain(`<a href="/updates/" class="site-nav"${mark('/updates/')}><span>Updates</span></a>`)
+      expect(page, f).toContain(`<a href="/election-day/" class="site-nav"${mark('/election-day/')}><span>Voting</span></a>`)
       expect(page, f).toContain(`<a href="/results/" class="site-nav"${mark('/results/')}><span>Results</span></a>`)
       expect(page, f).toContain(`<a href="/about/" class="site-nav"${mark('/about/')}><span>About</span></a>`)
     }

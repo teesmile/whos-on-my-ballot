@@ -98,6 +98,22 @@ export default function About() {
         wrongly, the page is put right.
       </p>
 
+      <h2 id="updates">How updates are made</h2>
+      <p>
+        The <a href="/updates/">Updates pages</a>
+        {' '}
+        follow the elections through the day. Each update is a short summary, in our own words, of what official pages, television stations
+        and newspapers have published, with a link to every one it’s from. It takes an official page, or two newsrooms that report the
+        same thing, before anything goes up.
+      </p>
+      <p>
+        They’re put together automatically, by rules that are the same for every party: no polls, no forecasts, no opinions, and nothing
+        for or against a candidate. When one is wrong it’s put right on the same page, with the time. If you see a mistake, write to
+        {' '}
+        <a href={`mailto:${CORRECTIONS_EMAIL}?subject=${encodeURIComponent('A mistake in an update')}`}>{CORRECTIONS_EMAIL}</a>
+        .
+      </p>
+
       <h2>What this site never does</h2>
       <p>
         {'No rankings, predictions, polls, endorsements or opinions. Photos only from the sources described below. '}
@@ -165,12 +181,16 @@ export default function About() {
         runs no tracking or analytics, and has no accounts.
       </p>
       <p>
-        One page sends something to us, and only when you press send:
+        Two things here send something to us, and only when you press the button. The first is
         {' '}
         <a href={PHOTO_PATH}>the photo page</a>
         . We get the photo and the candidate you picked, with the link and the email address if you add them, as an email. Resend carries
         that email for us and keeps its record of it for 30 days. The place and time a phone stores inside a photo are left out, and nothing
         you send is kept on this site.
+      </p>
+      <p>
+        The second is the box for the evening email. Resend keeps the address you type and sends the emails for us. It’s used for nothing
+        else, nobody else gets it, and one tap in any of the emails takes it off the list.
       </p>
       <p>
         The pages are served by Vercel, which receives each request (including your IP address) in order to deliver the page.

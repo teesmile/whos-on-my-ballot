@@ -1,42 +1,29 @@
 import type { Metadata } from 'next'
 
-import { formatDate } from '@/components/Candidate'
-import { JsonLd } from '@/components/JsonLd'
-import { pageGraph, pageMeta } from '@/lib/seo'
-import { updatePath, updates } from '@/lib/updates'
+import { Subscribe } from '@/components/Subscribe'
+import { pageMeta } from '@/lib/seo'
+import { FEED_PATH, MARK } from '@/lib/updates-html'
 
-const TITLE = 'Updates'
-const PATH = '/updates/'
-
+/**
+ * The frame of every Updates page (owner, 26 Dec 2026). It is built with the site, with marks where the words go, and
+ * scripts/postbuild.mjs takes it out of the site's files; the function behind /updates/ (api/updates.ts) fills the marks with
+ * the newest updates when somebody opens a page. So an update needs no build, and every page has the same header, menu, email
+ * box and footer as the rest of the site.
+ */
 export const metadata: Metadata = {
-  ...pageMeta({ title: 'Updates: INEC lists, dates and new on this site', path: PATH, description: 'Dated updates on the 2027 elections: INEC’s candidate lists, dates and notices, results, and what is new on this site. Facts only, each sourced.' }),
-  alternates: { canonical: PATH, types: { 'application/rss+xml': [{ url: '/updates/feed.xml', title: 'Who’s on my ballot? updates' }] } },
+  ...pageMeta({ title: MARK.title, path: MARK.path, description: MARK.description }),
+  alternates: { canonical: MARK.path, types: { 'application/rss+xml': [{ url: FEED_PATH, title: 'Who’s on my ballot? updates' }] } },
 }
 
-export default function Updates() {
-  const list = updates()
+export default function UpdatesFrame() {
   return (
     <>
-      <JsonLd data={pageGraph(PATH, TITLE, [['Home', '/'], [TITLE, PATH]])} />
-      <h1>{TITLE}</h1>
-      <p className="lead">
-        Changes to INEC’s candidate lists, INEC’s dates and notices, results on the election nights, and what is new on this site.
-        Facts only, each with its source. Also as a
-        {' '}
-        <a href="/updates/feed.xml">feed</a>
-        .
-      </p>
-      <ol className="updates">
-        {list.map(u => (
-          <li key={u.slug}>
-            <article>
-              <p className="update-date"><time dateTime={u.date}>{formatDate(u.date)}</time></p>
-              <h2><a href={updatePath(u)}>{u.headline}</a></h2>
-              <p>{u.body[0]}</p>
-            </article>
-          </li>
-        ))}
-      </ol>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: MARK.graph }} />
+      <div className="up">
+        <div className="up-top">{MARK.top}</div>
+        <Subscribe />
+        <div className="up-rest">{MARK.rest}</div>
+      </div>
     </>
   )
 }

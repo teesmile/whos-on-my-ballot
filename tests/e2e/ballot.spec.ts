@@ -631,8 +631,8 @@ test('header on a phone: the name on its own row, the menu under it, and only th
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/election-day/')
   const nav = page.getByRole('navigation', { name: 'Site' })
-  await expect(nav.getByRole('link')).toHaveText(['Home', 'Election day', 'Results', 'About'])
-  await expect(nav.getByRole('link', { name: 'Election day' })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.getByRole('link')).toHaveText(['Home', 'Updates', 'Voting', 'Results', 'About'])
+  await expect(nav.getByRole('link', { name: 'Voting' })).toHaveAttribute('aria-current', 'page')
   await expect(nav.getByRole('link', { name: 'About' })).not.toHaveAttribute('aria-current')
   const name = (await page.getByRole('link', { name: 'Who’s on my ballot?' }).first().boundingBox())!
   expect(name.height).toBeGreaterThanOrEqual(44)
@@ -658,6 +658,7 @@ test('ballot: the race tabs stick under the header, and jumps land below both', 
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto(ABA)
   await page.mouse.wheel(0, 2500)
+  await expect.poll(async () => (await page.locator('.site-header').boundingBox())!.y).toBeLessThan(-20) // the name's row has gone up
   const header = (await page.locator('.site-header').boundingBox())!
   const tabs = (await page.locator('.race-tabs').boundingBox())!
   await expect.poll(async () => (await page.locator('.race-tabs').boundingBox())!.y).toBeCloseTo(header.y + header.height, 0)
@@ -681,7 +682,7 @@ test.describe('without JavaScript, the menu still sticks', () => {
 
 test('no link is ever underlined, at rest, on hover or on focus; links in text are bold with an arrow', async ({ page }) => {
   test.setTimeout(120_000)
-  for (const path of ['/', '/about/', '/election-day/', '/results/', ABA, '/c/jan-2027-president-apc/', '/state/01/']) {
+  for (const path of ['/', '/about/', '/election-day/', '/results/', '/updates/', '/updates/a-made-up-update-about-voting/', ABA, '/c/jan-2027-president-apc/', '/state/01/']) {
     await page.goto(path)
     const bad = await page.evaluate(() => [...document.querySelectorAll('a')].filter(a => a.getClientRects().length && getComputedStyle(a).textDecorationLine.includes('underline')).map(a => a.textContent))
     expect(bad, path).toEqual([])
@@ -710,11 +711,11 @@ test('header buttons match: rectangles, same corners, height and border; the pag
   for (const width of [360, 390, 600, 1280]) {
     await page.setViewportSize({ width, height: 800 })
     const phone = width < 640
-    for (const [path, current] of [['/', 'Home'], ['/election-day/', 'Election day'], ['/results/', 'Results'], ['/about/', 'About']] as const) {
+    for (const [path, current] of [['/', 'Home'], ['/updates/', 'Updates'], ['/election-day/', 'Voting'], ['/results/', 'Results'], ['/about/', 'About']] as const) {
       await page.goto(path)
       const nav = page.getByRole('navigation', { name: 'Site' })
       // a wide screen has no Home button: the name beside the mark goes there
-      await expect(nav.getByRole('link')).toHaveText([...(phone ? ['Home'] : []), 'Election day', 'Results', 'About'])
+      await expect(nav.getByRole('link')).toHaveText([...(phone ? ['Home'] : []), 'Updates', 'Voting', 'Results', 'About'])
       const looks = await Promise.all((await nav.getByRole('link').all()).map(l => l.evaluate((a) => {
         const box = a.querySelector('span')!
         const s = getComputedStyle(box)

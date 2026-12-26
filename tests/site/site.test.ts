@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest'
 
 import { findByCode, puHash, slug, type StateSearchData } from '@/lib/core'
 import { allRaces, ballots, febBallots, febRaces, presidentialRace, race, races, stateGeo, states, wardBallotPath } from '@/lib/data'
+import type { Updates } from '@/lib/updates'
+import { fill, listPage, MARK, nonePage, onePage } from '@/lib/updates-html'
 
 const OUT = path.resolve('out')
 const html = (p: string) => fs.readFileSync(path.join(OUT, p, 'index.html'), 'utf8')
@@ -282,7 +284,7 @@ describe('every page', () => {
       expect(s, f).toContain('Not affiliated with INEC.')
       const scripts = [...s.matchAll(/<script\b[^>]*>/g)].map(m => m[0])
       // our own modules (one per page: the others include the motion fallback; the photo page has its own) and structured data
-      const own = f === path.join(OUT, 'send-photo', 'index.html') ? /^<script type="module" src="\/send-photo-[0-9a-f]{10}\.js">$/ : /^<script type="module" src="\/(?:lookup|motion)-[0-9a-f]{10}\.js">$/
+      const own = f === path.join(OUT, 'send-photo', 'index.html') ? /^<script type="module" src="\/send-photo-[0-9a-f]{10}\.js">$/ : /^<script type="module" src="\/(?:lookup|motion|updates)-[0-9a-f]{10}\.js">$/
       expect(scripts.every(t => t === '<script type="application/ld+json">' || own.test(t)), f).toBe(true)
       expect(scripts.filter(t => t.includes('src=')).length, f).toBe(1)
       // only links (a href) and the canonical address may point off-site; nothing the page loads may
@@ -336,7 +338,7 @@ describe('what a phone keeps between pages (owner, 26 Dec 2026)', () => {
     const { headers } = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { headers: { source: string, headers: { key: string, value: string }[] }[] }
     const kept = (file: string) => headers.filter(h => new RegExp(`^${h.source.replace(/:\w+(?=\()/g, '').replace(/\.(?=\w+$)/, '\\.')}$`).test(file)).flatMap(h => h.headers).find(h => h.key === 'Cache-Control')?.value
     const scripts = fs.readdirSync(OUT).filter(f => f.endsWith('.js')).sort()
-    expect(scripts.map(f => f.replace(/-[0-9a-f]{10}\.js$/, ''))).toEqual(['lookup', 'motion', 'send-photo'])
+    expect(scripts.map(f => f.replace(/-[0-9a-f]{10}\.js$/, ''))).toEqual(['lookup', 'motion', 'send-photo', 'updates'])
     for (const f of scripts) {
       expect(f).toContain(createHash('sha256').update(fs.readFileSync(path.join(OUT, f))).digest('hex').slice(0, 10))
       expect(kept(`/${f}`), f).toBe('public, max-age=31536000, immutable')
@@ -567,7 +569,7 @@ describe('sending a photo (owner, 25 Dec 2026)', () => {
     const page = html('send-photo')
     expect(page).toContain('<link rel="canonical" href="https://whosonmyballot.ng/send-photo/"')
     expect(page.match(/<option value="\d{2}">/g)?.length).toBe(38) // the President's race, 36 states and the FCT
-    expect(html('about')).toMatch(/One page sends something to us, and only when you press send:/)
+    expect(html('about')).toMatch(/Two things here send something to us, and only when you press the button\. The first is <a href="\/send-photo\/">the photo page<\/a>/)
   })
   it('each list of names is small enough for a slow phone', () => {
     const dir = path.join(OUT, 'data', 'candidates')
@@ -631,41 +633,44 @@ describe('"Share on" WhatsApp, X, Facebook and Instagram (owner, 14 Nov 2026)', 
   })
 })
 
-describe('updates (owner, 15 Nov 2026)', () => {
-  const entries = JSON.parse(fs.readFileSync(path.resolve('data/overrides/updates.json'), 'utf8')) as { slug: string, date: string, headline: string, body: string[] }[]
-  it('a list page, one indexable page per entry with its date, source and links, and a feed', () => {
-    expect(entries.length).toBeGreaterThanOrEqual(2)
-    const list = html('updates')
-    expect(list).toContain('<h1>Updates</h1>')
-    expect(list).toMatch(/<link rel="alternate" type="application\/rss\+xml"[^>]*href="(https:\/\/whosonmyballot\.ng)?\/updates\/feed\.xml"/)
-    for (const u of entries) {
-      expect(list, u.slug).toContain(`href="/updates/${u.slug}/"`)
-      const page = html(`updates/${u.slug}`)
-      expect(page, u.slug).toContain(`<link rel="canonical" href="https://whosonmyballot.ng/updates/${u.slug}/"`)
-      expect(page, u.slug).toContain(`<time dateTime="${u.date}">`)
-      expect(page, u.slug).toMatch(/<p class="cite"><a href="[^"]+">Source: /)
-      expect(page, u.slug).toContain('"@type":"NewsArticle"')
-      expect(u.body.length >= 2 && u.body.length <= 5, u.slug).toBe(true)
-      expect([u.headline, ...u.body].join(' '), u.slug).not.toMatch(/[\u2013\u2014]/)
+describe('updates (owner, 26 Dec 2026)', () => {
+  const frame = fs.readFileSync(path.resolve('frames/updates.html'), 'utf8')
+  const updates = JSON.parse(fs.readFileSync(path.resolve('tests/fixtures/updates/updates.json'), 'utf8')) as Updates
+  const at = new Date('2026-12-26T12:00:00+01:00')
+  it('the frame is this build\'s own page, kept out of the site\'s files, and every mark in it is filled', () => {
+    expect(fs.existsSync(path.join(OUT, 'updates', 'index.html'))).toBe(false) // the address belongs to the function
+    for (const mark of Object.values(MARK)) expect(frame, mark).toContain(mark)
+    expect(frame).toMatch(/<script type="module" src="\/updates-[0-9a-f]{10}\.js"><\/script><\/body>/)
+    for (const f of [listPage(updates, at)!, listPage(updates, at, 2)!, onePage(updates, 'a-made-up-update-about-voting')!, nonePage()]) {
+      const page = fill(frame, f)
+      expect(page, f.path).not.toMatch(/zz-/)
+      expect(page.match(/<h1>/g), f.path).toHaveLength(1)
+      expect(page.match(/<title>/g), f.path).toHaveLength(1)
+      expect(page, f.path).toContain('Not affiliated with INEC.')
+      expect(page, f.path).not.toMatch(/\sstyle="/)
+      const [, data] = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)!
+      expect((JSON.parse(data) as { '@graph': object[] })['@graph'].length, f.path).toBeGreaterThanOrEqual(2)
+      if (f.kind === 'none') expect(page).toContain('<meta name="robots" content="noindex"/>')
+      else expect(page, f.path).toContain(`<link rel="canonical" href="https://whosonmyballot.ng${f.path}"/>`)
+      expect(page, f.path).toContain(`<a href="/updates/" class="site-nav" aria-current="${f.kind === 'list' ? 'page' : 'true'}">`)
+      // everything a page loads is ours
+      for (const m of page.matchAll(/<(?:link rel="(?:stylesheet|icon|apple-touch-icon|manifest)"|img|script|iframe|source)\b[^>]*\b(?:href|src)="([^"]+)"/g)) expect(m[1].startsWith('/'), `${f.path}: ${m[1]}`).toBe(true)
     }
-    const feed = fs.readFileSync(path.join(OUT, 'updates', 'feed.xml'), 'utf8')
-    expect(feed.startsWith('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"')).toBe(true)
-    expect(feed.match(/<item>/g)?.length).toBe(entries.length)
-    for (const u of entries) expect(feed, u.slug).toContain(`<link>https://whosonmyballot.ng/updates/${u.slug}/</link>`)
   })
-  it('the home page has one card with the latest two entries and a button to the list; no header or footer link', () => {
-    const home = html('')
-    const card = /<section aria-labelledby="updates" class="panel updates-card">([\s\S]*?)<\/section>/.exec(home)![1]
-    expect(card.match(/href="\/updates\/[a-z0-9-]+\/"/g)?.length).toBe(2)
+  it('the home page has a card for the newest updates with its two buttons, and the feed and the sitemap are announced', () => {
+    const card = /<section aria-labelledby="updates" class="panel updates-card">([\s\S]*?)<\/section>/.exec(html(''))![1]
+    expect(card).toContain('<ul class="updates-latest" data-latest="true"></ul>')
     expect(card).toContain('<a class="btn" href="/updates/">All updates</a>')
-    for (const page of [home, html('about'), html('updates')]) {
-      const header = /<header[\s\S]*?<\/header>/.exec(page)![0]
-      const footer = /<footer[\s\S]*?<\/footer>/.exec(page)![0]
-      expect(header).not.toContain('/updates/')
-      expect(footer).not.toContain('/updates/')
-    }
-    const sitemap = fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')
-    expect(sitemap).toContain('<loc>https://whosonmyballot.ng/updates/</loc>')
-    for (const u of entries) expect(sitemap, u.slug).toContain(`<loc>https://whosonmyballot.ng/updates/${u.slug}/</loc>`)
+    expect(card).toContain('<a class="btn btn-secondary" href="/updates/#email">Get them by email</a>')
+    expect(frame).toContain('id="email"')
+    expect(frame).toMatch(/<link rel="alternate" type="application\/rss\+xml"[^>]*href="(https:\/\/whosonmyballot\.ng)?\/updates\/feed\.xml"/)
+    expect(fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8')).toContain('Sitemap: https://whosonmyballot.ng/updates/sitemap.xml')
+    expect(fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')).not.toContain('/updates/')
+  })
+  it('the email box works as a plain form, says what the address is for, and its three pages are not for search engines', () => {
+    expect(frame).toContain('<form data-subscribe="true" action="/api/subscribe/" method="post">')
+    expect(frame).toContain('We use your address for nothing else.')
+    for (const state of ['sent', 'on', 'again']) expect(html(`updates/email/${state}`), state).toContain('<meta name="robots" content="noindex"/>')
+    expect(html('about')).toContain('<h2 id="updates">How updates are made</h2>')
   })
 })

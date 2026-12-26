@@ -1,11 +1,14 @@
 // After `next build`: turn the export into plain HTML plus one small module (decision D-022).
-// 1. Bundle src/client/lookup.ts to out/lookup-<hash>.js, the photo page's script to out/send-photo-<hash>.js, and the
-//    scroll-in motion alone to out/motion-<hash>.js (D-066). The name changes with what is in the file, so a phone keeps its
-//    copy for good (vercel.json) and does not ask for it again on every page.
+// 1. Bundle src/client/lookup.ts to out/lookup-<hash>.js, the photo page's script to out/send-photo-<hash>.js, the Updates
+//    pages' to out/updates-<hash>.js, and the scroll-in motion alone to out/motion-<hash>.js (D-066). The name changes with
+//    what is in the file, so a phone keeps its copy for good (vercel.json) and does not ask for it again on every page.
 // 2. Remove every framework <script> and script preload from the HTML; add the lookup script only where a page has [data-lookup],
-//    [data-copy] or [data-countdown], the photo page's own to it, and motion to every other page (the others include it).
+//    [data-copy] or [data-countdown], the photo and Updates pages' own to them, and motion to every other page (the others
+//    include it).
 // 3. Delete the framework's JS files and RSC payloads (.txt), which nothing references any more. CSS stays.
 // 4. Fail if any HTML still loads any other script (structured-data blocks are data and stay).
+// 5. Move the frame of the Updates pages out of the site's files to frames/updates.html, where the function that fills it
+//    (api/updates.ts) finds it. Vercel builds the site first and packs the functions after, so it is always this build's own.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,7 +19,7 @@ const OUT = path.resolve('out')
 
 /** The address of each script, by its plain name. */
 const script = {}
-for (const [entry, name] of [['src/client/lookup.ts', 'lookup'], ['src/client/send-photo.ts', 'send-photo'], ['src/client/motion-page.ts', 'motion']]) {
+for (const [entry, name] of [['src/client/lookup.ts', 'lookup'], ['src/client/send-photo.ts', 'send-photo'], ['src/client/updates-page.ts', 'updates'], ['src/client/motion-page.ts', 'motion']]) {
   const made = await build({
     entryPoints: [entry],
     bundle: true,
@@ -61,7 +64,7 @@ for (const file of walk(OUT)) {
   html = html.replace(SCRIPT, s => (s.startsWith('<script type="application/ld+json">') ? s : '')).replace(PRELOAD, '').replaceAll('<!-- -->', '')
   // The header marks where the visitor is: the page itself, or a page inside that section (no script needed).
   const rel = `/${path.relative(OUT, path.dirname(file)).split(path.sep).join('/')}/`.replace('//', '/')
-  for (const section of ['/election-day/', '/results/', '/about/']) {
+  for (const section of ['/updates/', '/election-day/', '/results/', '/about/']) {
     if (!rel.startsWith(section)) continue
     const current = rel === section ? 'page' : 'true'
     html = html.replace(`<a href="${section}" class="site-nav">`, `<a href="${section}" class="site-nav" aria-current="${current}">`)
@@ -69,6 +72,7 @@ for (const file of walk(OUT)) {
   if (file === path.join(OUT, 'index.html')) html = html.replace('<a href="/" class="site-nav site-nav-home">', '<a href="/" class="site-nav site-nav-home" aria-current="page">')
   if (html.includes('data-photo-form')) html = html.replace('</body>', `${tag('send-photo')}</body>`)
   else if (html.includes('data-clock=') || html.includes('data-share=') || html.includes('data-tabs') || html.includes('data-board=') || html.includes('data-lookup=') || html.includes('data-copy=')) html = html.replace('</body>', `${tag('lookup')}</body>`)
+  else if (html.includes('data-subscribe')) html = html.replace('</body>', `${tag('updates')}</body>`)
   else html = html.replace('</body>', `${tag('motion')}</body>`)
   const ours = Object.values(script)
   const left = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !ours.some(src => s.includes(`src="${src}"`)) && s !== '<script type="application/ld+json">')
@@ -77,6 +81,9 @@ for (const file of walk(OUT)) {
   fs.writeFileSync(file, html)
   pages++
 }
+fs.rmSync('frames', { recursive: true, force: true })
+fs.mkdirSync('frames')
+fs.renameSync(path.join(OUT, 'updates', 'index.html'), path.join('frames', 'updates.html'))
 let removedJs = 0
 for (const file of walk(path.join(OUT, '_next'))) {
   if (file.endsWith('.js') || file.endsWith('.js.map')) {

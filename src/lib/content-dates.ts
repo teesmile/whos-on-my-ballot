@@ -3,8 +3,8 @@
  * Bump a date only for such a change, never for a rebuild.
  */
 export const CONTENT_DATES = {
-  'home': '2026-12-25',
-  'about': '2026-12-25',
+  'home': '2026-12-26',
+  'about': '2026-12-26',
   'results': '2026-12-26',
   'about/find-your-polling-unit': '2026-11-10',
   'about/state-assembly-wards': '2026-11-10',

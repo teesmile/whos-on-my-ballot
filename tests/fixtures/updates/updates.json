@@ -1,0 +1,679 @@
+{
+ "updated": "2026-12-26T09:42:00.000Z",
+ "list": [
+  {
+   "slug": "a-made-up-update-about-voting",
+   "at": "2026-12-26T10:42:00+01:00",
+   "topic": "Voting",
+   "title": "A made-up update about where and when to vote",
+   "text": [
+    "This update is made up for the tests, so nothing in it is news. It says that a made-up office opened a made-up counter, and that the counter closes at four o'clock on every day of the made-up week.",
+    "A second paragraph says the same thing again in other words, because a real update often has two."
+   ],
+   "means": "Nothing at all: it is only here so the page has something to show.",
+   "sources": [
+    {
+     "name": "INEC",
+     "url": "https://inecnigeria.org/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/?a=1&b=2"
+    }
+   ],
+   "links": [
+    {
+     "text": "Election day",
+     "href": "/election-day/"
+    }
+   ]
+  },
+  {
+   "slug": "a-made-up-update-about-a-court",
+   "at": "2026-12-26T08:05:00+01:00",
+   "changed": "2026-12-26T09:30:00+01:00",
+   "topic": "Courts",
+   "title": "A made-up court sits on a made-up Saturday & adjourns <again>",
+   "text": [
+    "A made-up judge heard a made-up case this morning and put it off until a made-up Monday. Nobody in this update exists, and neither does the court. It is here to show how an update that was put right looks."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "Another newspaper",
+     "url": "https://www.vanguardngr.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-1",
+   "at": "2026-12-25T18:00:00+01:00",
+   "topic": "Candidates",
+   "title": "Made-up update number 1, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-2",
+   "at": "2026-12-25T16:07:00+01:00",
+   "topic": "Campaign",
+   "title": "Made-up update number 2, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-3",
+   "at": "2026-12-25T14:14:00+01:00",
+   "topic": "Parties",
+   "title": "Made-up update number 3, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-4",
+   "at": "2026-12-25T12:21:00+01:00",
+   "topic": "Security",
+   "title": "Made-up update number 4, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-5",
+   "at": "2026-12-25T10:28:00+01:00",
+   "topic": "Results",
+   "title": "Made-up update number 5, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-6",
+   "at": "2026-12-24T18:35:00+01:00",
+   "topic": "This site",
+   "title": "Made-up update number 6, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-7",
+   "at": "2026-12-24T16:42:00+01:00",
+   "topic": "Voting",
+   "title": "Made-up update number 7, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-8",
+   "at": "2026-12-24T14:49:00+01:00",
+   "topic": "Candidates",
+   "title": "Made-up update number 8, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-9",
+   "at": "2026-12-24T12:56:00+01:00",
+   "topic": "Campaign",
+   "title": "Made-up update number 9, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-10",
+   "at": "2026-12-24T10:03:00+01:00",
+   "topic": "Parties",
+   "title": "Made-up update number 10, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-11",
+   "at": "2026-12-23T18:10:00+01:00",
+   "topic": "Security",
+   "title": "Made-up update number 11, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-12",
+   "at": "2026-12-23T16:17:00+01:00",
+   "topic": "Results",
+   "title": "Made-up update number 12, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-13",
+   "at": "2026-12-23T14:24:00+01:00",
+   "topic": "This site",
+   "title": "Made-up update number 13, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-14",
+   "at": "2026-12-23T12:31:00+01:00",
+   "topic": "Voting",
+   "title": "Made-up update number 14, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-15",
+   "at": "2026-12-23T10:38:00+01:00",
+   "topic": "Candidates",
+   "title": "Made-up update number 15, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-16",
+   "at": "2026-12-22T18:45:00+01:00",
+   "topic": "Campaign",
+   "title": "Made-up update number 16, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-17",
+   "at": "2026-12-22T16:52:00+01:00",
+   "topic": "Parties",
+   "title": "Made-up update number 17, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-18",
+   "at": "2026-12-22T14:59:00+01:00",
+   "topic": "Security",
+   "title": "Made-up update number 18, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-19",
+   "at": "2026-12-22T12:06:00+01:00",
+   "topic": "Results",
+   "title": "Made-up update number 19, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-20",
+   "at": "2026-12-22T10:13:00+01:00",
+   "topic": "This site",
+   "title": "Made-up update number 20, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-21",
+   "at": "2026-12-21T18:20:00+01:00",
+   "topic": "Voting",
+   "title": "Made-up update number 21, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-22",
+   "at": "2026-12-21T16:27:00+01:00",
+   "topic": "Candidates",
+   "title": "Made-up update number 22, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-23",
+   "at": "2026-12-21T14:34:00+01:00",
+   "topic": "Campaign",
+   "title": "Made-up update number 23, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-24",
+   "at": "2026-12-21T12:41:00+01:00",
+   "topic": "Parties",
+   "title": "Made-up update number 24, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-25",
+   "at": "2026-12-21T10:48:00+01:00",
+   "topic": "Security",
+   "title": "Made-up update number 25, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-26",
+   "at": "2026-12-20T18:55:00+01:00",
+   "topic": "Results",
+   "title": "Made-up update number 26, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-27",
+   "at": "2026-12-20T16:02:00+01:00",
+   "topic": "This site",
+   "title": "Made-up update number 27, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-28",
+   "at": "2026-12-20T14:09:00+01:00",
+   "topic": "Voting",
+   "title": "Made-up update number 28, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-29",
+   "at": "2026-12-20T12:16:00+01:00",
+   "topic": "Candidates",
+   "title": "Made-up update number 29, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-30",
+   "at": "2026-12-20T10:23:00+01:00",
+   "topic": "Campaign",
+   "title": "Made-up update number 30, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-31",
+   "at": "2026-12-19T18:30:00+01:00",
+   "topic": "Parties",
+   "title": "Made-up update number 31, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-32",
+   "at": "2026-12-19T16:37:00+01:00",
+   "topic": "Security",
+   "title": "Made-up update number 32, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  },
+  {
+   "slug": "made-up-update-number-33",
+   "at": "2026-12-19T14:44:00+01:00",
+   "topic": "Results",
+   "title": "Made-up update number 33, so the list is long enough for two pages",
+   "text": [
+    "Every update in this list is made up for the tests. It has a headline, a topic, a time and two sources, like a real one, and it says nothing about anybody. There are enough of them to fill more than one page."
+   ],
+   "sources": [
+    {
+     "name": "A newspaper",
+     "url": "https://punchng.com/made-up/"
+    },
+    {
+     "name": "A station",
+     "url": "https://www.channelstv.com/made-up/"
+    }
+   ]
+  }
+ ]
+}

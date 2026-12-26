@@ -1,18 +1,39 @@
 // Serve out/ locally the way Vercel does for this site: trailing-slash directories, gzip, and the vercel.json headers.
 // RESULTS_DIR=<folder> puts that folder's files in place of the `results` branch, to practise a count (scripts/count.mjs
-// --dir <folder> writes them) without a single made-up figure going online.
+// --dir <folder> writes them) without a single made-up figure going online. UPDATES_DIR=<folder> does the same for the Updates
+// pages (scripts/updates.mjs --dir <folder>); without it they show tests/fixtures/updates, whose updates are made up.
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import zlib from 'node:zlib'
+
+import { build } from 'esbuild'
 
 const OUT = path.resolve('out')
 const PORT = Number(process.env.PORT ?? 4321)
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain' }
 const headers = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers.find(h => h.source === '/(.*)').headers
 
-http.createServer((req, res) => {
+// The function behind /updates/ runs here as it does on Vercel, on files in a folder in place of the branch on GitHub.
+const UPDATES = process.env.UPDATES_DIR ?? 'tests/fixtures/updates'
+const made = await build({ entryPoints: ['src/lib/updates-feed.ts'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error' })
+const { updatesPage } = await import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].contents).toString('base64')}`)
+const COMMIT = '0'.repeat(40)
+const github = async (u) => {
+  if (String(u).includes('info/refs')) return new Response(`${COMMIT} refs/heads/updates\n`)
+  const f = path.join(UPDATES, path.basename(String(u)))
+  return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('', { status: 404 })
+}
+const REWRITES = [[/^\/api\/updates\/latest\/$/, () => 'latest'], [/^\/updates\/$/, () => 'list'], [/^\/updates\/(feed|sitemap)\.xml$/, m => m[1]], [/^\/updates\/([^/]+)\/$/, m => m[1]]]
+
+http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
+  const update = REWRITES.map(([re, to]) => { const m = re.exec(url.pathname); return m && to(m) }).find(Boolean)
+  if (update) {
+    const r = await updatesPage(new Request(`http://x/api/updates?page=${update}`), fs.readFileSync('frames/updates.html', 'utf8'), github)
+    res.writeHead(r.status, { ...Object.fromEntries(headers.map(h => [h.key, h.value])), ...Object.fromEntries(r.headers) }).end(await r.text())
+    return
+  }
   const feed = /^\/api\/results\/([a-z/-]+)\/$/.exec(url.pathname)?.[1]
   if (feed) {
     const f = path.join(process.env.RESULTS_DIR ?? '', `${feed}.json`)

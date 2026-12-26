@@ -1,5 +1,6 @@
 /**
- * The site's script (decision D-022); only the photo page has another (send-photo.ts). It enhances three static forms:
+ * The site's script (decision D-022); the photo page and the Updates pages have their own (send-photo.ts, updates-page.ts). It
+ * enhances three static forms:
  *   [data-lookup="code"]    find a polling unit from the PVC delimitation code
  *   [data-lookup="search"]  find a polling unit by name or nearby landmark within one LGA (on the home page the
  *                           visitor picks the state too, and its LGAs are filled in from that state's file)
@@ -12,12 +13,14 @@
  *   [data-clock]            the countdown to the next election day in Nigerian time (no live announcements)
  *   [data-board]            a results board: how long is left, the count as it comes in, and the place the visitor picks
  *                           (board.ts)
+ *   [data-latest]           the home page's newest updates (latest.ts)
  * It also runs the scroll-in motion (motion.ts); pages without any of the above load the motion script alone.
  * Privacy (D-015): the only network requests are GET /data/pu/<SS>.json, a fixed per-state file, and, on the results pages
- * once voting has ended, GET /api/results/<race>/, the same for everyone. What the visitor types is matched in memory, never
+ * once voting has ended, GET /api/results/<race>/, and on the home page GET /api/updates/latest/, each the same for everyone. What the visitor types is matched in memory, never
  * sent, never stored, and never put in a URL (fragments aren't sent to servers).
  */
 import { setupBoard } from './board'
+import { setupLatest } from './latest'
 import { motion, tapFeedback } from './motion'
 import { describePhase, formatDay, formatTime, phaseAt, type Schedule, shareCountdown } from '../lib/election'
 import {
@@ -896,6 +899,7 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-filter]')) setup
 for (const section of document.querySelectorAll<HTMLElement>('[data-share]')) setupShare(section)
 for (const section of document.querySelectorAll<HTMLElement>('[data-clock]')) setupClock(section)
 for (const board of document.querySelectorAll<HTMLElement>('[data-board]')) setupBoard(board)
+for (const list of document.querySelectorAll<HTMLElement>('[data-latest]')) setupLatest(list)
 
 motion()
 tapFeedback()

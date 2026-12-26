@@ -4,10 +4,29 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "out",
   "trailingSlash": true,
+  "functions": {
+    "api/updates.ts": {
+      "includeFiles": "frames/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/updates-email/",
+      "schedule": "0 19 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/send-photo/",
       "destination": "/api/send-photo"
+    },
+    {
+      "source": "/api/subscribe/",
+      "destination": "/api/subscribe"
+    },
+    {
+      "source": "/api/updates-email/",
+      "destination": "/api/updates-email"
     },
     {
       "source": "/api/results/governor/:state/",
@@ -16,6 +35,26 @@
     {
       "source": "/api/results/:race/",
       "destination": "/api/results?race=:race"
+    },
+    {
+      "source": "/api/updates/latest/",
+      "destination": "/api/updates?page=latest"
+    },
+    {
+      "source": "/updates/",
+      "destination": "/api/updates?page=list"
+    },
+    {
+      "source": "/updates/feed.xml",
+      "destination": "/api/updates?page=feed"
+    },
+    {
+      "source": "/updates/sitemap.xml",
+      "destination": "/api/updates?page=sitemap"
+    },
+    {
+      "source": "/updates/:slug/",
+      "destination": "/api/updates?page=:slug"
     }
   ],
   "headers": [
@@ -50,7 +89,7 @@
       ]
     },
     {
-      "source": "/:script(lookup-[0-9a-f]+|motion-[0-9a-f]+|send-photo-[0-9a-f]+).js",
+      "source": "/:script(lookup-[0-9a-f]+|motion-[0-9a-f]+|send-photo-[0-9a-f]+|updates-[0-9a-f]+).js",
       "headers": [
         {
           "key": "Cache-Control",
