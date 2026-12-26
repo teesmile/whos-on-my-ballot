@@ -9,6 +9,6 @@ const line = u => `- ${u.title}\n  https://whosonmyballot.ng/updates/${u.slug}/`
 const part = (words, list) => list.length ? [`${words}\n${list.join('\n')}`] : []
 console.log([
   ...part('New on the Updates page:', now.filter(u => !before.has(u.slug)).map(line)),
-  ...part('Put right:', now.filter(u => before.has(u.slug) && before.get(u.slug).changed !== u.changed).map(line)),
+  ...part('Corrected:', now.filter(u => before.has(u.slug) && before.get(u.slug).changed !== u.changed).map(line)),
   ...part('Taken down:', [...before.values()].filter(u => !still.has(u.slug)).map(u => `- ${u.title}`)),
 ].join('\n\n').slice(0, 3900))
