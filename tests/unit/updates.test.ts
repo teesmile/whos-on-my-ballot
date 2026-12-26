@@ -7,10 +7,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { forgetSegment } from '../../src/lib/resend'
 import { makeToken, plainAddress, readToken, subscribe } from '../../src/lib/subscribe'
-import { dayText, daysTo, isNewsroom, isOfficial, problemsOf, timeText, type Update, type Updates } from '../../src/lib/updates'
+import { dayText, daysTo, isNewsroom, isOfficial, problemsOf, timeText, todays, type Update, type Updates } from '../../src/lib/updates'
 import { updatesFile, updatesPage } from '../../src/lib/updates-feed'
 import { feedXml, fill, latestJson, listPage, MARK, onePage, picturePath, sitemapXml } from '../../src/lib/updates-html'
-import { eveningMail, sendEvening, todays, toGo } from '../../src/lib/updates-mail'
+import { eveningMail, sendEvening, toGo } from '../../src/lib/updates-mail'
 import { updatePicture } from '../../src/lib/updates-picture'
 
 // Every update here is made up, and says so.
@@ -291,6 +291,22 @@ describe('the evening email', () => {
     expect([toGo('2027-01-15'), toGo('2027-01-16'), toGo('2027-01-17'), toGo('2027-02-07')]).toEqual(['1 day to the election for President', 'Today: the election for President', '20 days to the election for Governor', ''])
     expect([dayText('2027-01-16'), timeText('2027-01-16T23:05:00Z'), daysTo('2026-12-26', '2027-01-16')]).toEqual(['Saturday 16 January', '12:05 AM', 21])
   })
+  it('on a busy day gives five with their first lines, the chosen ones first, and the rest as headlines', () => {
+    const many = Array.from({ length: 9 }, (_, i) => good({ slug: `made-up-update-${i + 1}`, title: `Made-up update number ${i + 1} of the day`, text: [`First lines of made-up update ${i + 1}.`], at: `2026-12-26T1${i}:00:00+01:00`, topic: 'Courts' }))
+    const list = todays({ updated: '', list: many }, '2026-12-26')
+    const mail = eveningMail(list, '2026-12-26', { top: ['made-up-update-2', 'made-up-update-7', 'made-up-update-99'] })
+    expect(mail.subject).toBe('Made-up update number 2 of the day, and 8 more')
+    expect([...mail.text.matchAll(/First lines of made-up update (\d)/g)].map(m => m[1])).toEqual(['2', '7', '9', '8', '6'])
+    expect([...mail.html.split('Also today')[1].matchAll(/number (\d)/g)].map(m => m[1])).toEqual(['5', '4', '3', '1'])
+    expect(mail.text.split('Also today')[1]).toContain('Made-up update number 5 of the day\nhttps://whosonmyballot.ng/updates/made-up-update-5/')
+    expect(eveningMail(list.slice(0, 7), '2026-12-26').html).not.toContain('Also today')
+  })
+  it('leaves campaign news out of the emails of the quiet days', () => {
+    const at = '2027-01-14T21:00:00+01:00'
+    const list = [good({ slug: 'campaign-news', topic: 'Campaign', at }), good({ slug: 'voting-news', at })]
+    expect(todays({ updated: '', list }, '2027-01-15').map(u => u.slug)).toEqual(['voting-news'])
+    expect(todays({ updated: '', list: list.map(u => ({ ...u, at: '2027-01-13T21:00:00+01:00' })) }, '2027-01-14')).toHaveLength(2)
+  })
   it('goes out once a day, in the evening, and only when there is something to send', async () => {
     const s = service()
     expect(await run(s, new Date('2026-12-26T19:30:00+01:00'))).toBe('it goes out in the evening')
@@ -353,7 +369,11 @@ describe('the tool that puts updates up (scripts/updates.mjs), on a folder', () 
     expect(run('fix', 'a-made-up-office-opens-a-made-up-counter', file('fix.json', { means: 'Go before four in the afternoon.' })).ok).toBe(true)
     expect(kept()[0]).toMatchObject({ means: 'Go before four in the afternoon.', changed: '2026-12-26T11:00:00.000Z' })
     expect(run('email', '--subject', 'A made-up subject', '--intro', 'Good evening.').ok).toBe(true)
-    expect(JSON.parse(fs.readFileSync(path.join(dir, 'email.json'), 'utf8'))).toEqual({ date: '2026-12-26', subject: 'A made-up subject', intro: 'Good evening.' })
+    const words = () => JSON.parse(fs.readFileSync(path.join(dir, 'email.json'), 'utf8')) as unknown
+    expect(words()).toEqual({ date: '2026-12-26', subject: 'A made-up subject', intro: 'Good evening.' })
+    expect(run('email', '--intro', 'It\'s here.', '--top', 'https://whosonmyballot.ng/updates/a-made-up-office-opens-a-made-up-counter/').ok).toBe(true)
+    expect(words()).toEqual({ date: '2026-12-26', intro: 'It’s here.', top: ['a-made-up-office-opens-a-made-up-counter'] })
+    expect(run('email', '--top', 'some-other-update')).toEqual({ ok: false, out: 'Not kept.\n- No update of today has the address some-other-update.\n' })
     expect(run('drop', 'a-made-up-office-opens-a-made-up-counter')).toEqual({ ok: false, out: 'Say why, with --why "..."\n' })
     expect(run('drop', 'a-made-up-office-opens-a-made-up-counter', '--why', 'made up').ok).toBe(true)
     expect(kept()).toEqual([])

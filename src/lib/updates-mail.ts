@@ -7,20 +7,12 @@
 import { resend, segmentId } from './resend'
 import { CORRECTIONS_EMAIL, SITE_URL } from './site'
 import { UPDATES_FROM } from './subscribe'
-import { dayOf, daysTo, dayText, type Evening, fromText, newestFirst, type Update, type Updates } from './updates'
+import { dayOf, daysTo, dayText, type Evening, fromText, todays, type Update } from './updates'
 import { readUpdates, updatesFile } from './updates-feed'
 import { esc, updatePath } from './updates-html'
 
 const PRESIDENT = '2027-01-16'
 const GOVERNOR = '2027-02-06'
-
-/** Everything that went up since the evening before, the newest first and news about the site itself last. */
-export function todays(data: Updates, date: string): Update[] {
-  const until = new Date(`${date}T20:00:00+01:00`).getTime()
-  const from = until - 86_400_000
-  const list = newestFirst(data.list).filter(u => new Date(u.at).getTime() > from && new Date(u.at).getTime() <= until)
-  return [...list.filter(u => u.topic !== 'This site'), ...list.filter(u => u.topic === 'This site')]
-}
 
 /** "21 days to the election for President". */
 export function toGo(date: string): string {
@@ -28,7 +20,14 @@ export function toGo(date: string): string {
   return date <= PRESIDENT ? say(PRESIDENT, 'President') : date <= GOVERNOR ? say(GOVERNOR, 'Governor') : ''
 }
 
-export function eveningMail(list: Update[], date: string, words: Partial<Evening> = {}) {
+/** On a busy day this many come with their first lines, and the rest as headlines, so the email stays a short read. */
+const IN_FULL = 5
+
+export function eveningMail(today: Update[], date: string, words: Partial<Evening> = {}) {
+  const top = (words.top ?? []).flatMap(slug => today.filter(u => u.slug === slug))
+  const list = [...top, ...today.filter(u => !top.includes(u))]
+  const full = list.length > IN_FULL + 2 ? list.slice(0, IN_FULL) : list
+  const rest = list.slice(full.length)
   const more = list.length - 1
   const subject = words.subject ?? (more ? `${list[0].title}, and ${more} more` : list[0].title)
   const intro = words.intro ?? `Here ${more ? `are the ${list.length} updates` : 'is the update'} from today.`
@@ -36,17 +35,20 @@ export function eveningMail(list: Update[], date: string, words: Partial<Evening
   const link = (u: Update) => `${SITE_URL}${updatePath(u.slug)}`
   const item = (u: Update) => `<tr><td style="padding:20px 0;border-top:1px solid #e3e3e3"><a href="${link(u)}" style="color:#00552f;text-decoration:none;font-size:19px;line-height:1.35;font-weight:800">${esc(u.title)}</a>`
     + `<p style="margin:8px 0 0">${esc(u.text[0])}</p>${u.means ? `<p style="margin:8px 0 0"><strong>What it means for you:</strong> ${esc(u.means)}</p>` : ''}<p style="margin:8px 0 0;color:#4d4d4d;font-size:14px">${esc(fromText(u))}</p></td></tr>`
+  const line = (u: Update) => `<tr><td style="padding:12px 0;border-top:1px solid #e3e3e3"><a href="${link(u)}" style="color:#00552f;text-decoration:none;font-weight:700">${esc(u.title)}</a></td></tr>`
+  const also = rest.length ? `<p style="margin:12px 0 10px;font-size:19px;font-weight:800">Also today</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rest.map(line).join('')}</table>` : ''
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>`
     + `<body style="margin:0;background:#f4f4f4;color:#161616;font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">${esc(intro)}</div>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">`
     + `<tr><td style="background:#003d22;color:#ffffff;padding:24px"><a href="${SITE_URL}/" style="color:#ffffff;text-decoration:none;font-weight:800;font-size:17px">Who’s on my ballot?</a><p style="margin:14px 0 0;font-size:26px;line-height:1.15;font-weight:850">${dayText(date)}</p>${left ? `<p style="margin:6px 0 0;color:#f0d49e;font-weight:700">${left}</p>` : ''}</td></tr>`
-    + `<tr><td style="padding:20px 24px 4px"><p style="margin:0 0 20px">${esc(intro)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${list.map(item).join('')}</table></td></tr>`
+    + `<tr><td style="padding:20px 24px 4px"><p style="margin:0 0 20px">${esc(intro)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${full.map(item).join('')}</table>${also}</td></tr>`
     + `<tr><td style="padding:8px 24px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;border-radius:12px"><tr><td style="padding:20px"><p style="margin:0 0 14px;font-weight:700">Do you know everyone on your own ballot?</p><a href="${SITE_URL}/" style="display:inline-block;background:#008751;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:12px">Find my ballot</a></td></tr></table></td></tr>`
     + `<tr><td style="padding:20px 24px 28px;border-top:1px solid #e3e3e3;color:#4d4d4d;font-size:14px"><p style="margin:0">You asked for this on whosonmyballot.ng. It’s put together and sent automatically each evening. Seen a mistake? Reply and tell us.</p><p style="margin:10px 0 0"><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#006b40;font-weight:700;text-decoration:none">Stop these emails</a></p><p style="margin:10px 0 0">Not affiliated with INEC.</p></td></tr>`
     + '</table></td></tr></table></body></html>'
   const text = [
     `Who's on my ballot? ${dayText(date)}`, ...(left ? [left] : []), '', intro, '',
-    ...list.flatMap(u => [u.title, u.text[0], ...(u.means ? [`What it means for you: ${u.means}`] : []), `${fromText(u)}. ${link(u)}`, '']),
+    ...full.flatMap(u => [u.title, u.text[0], ...(u.means ? [`What it means for you: ${u.means}`] : []), `${fromText(u)}. ${link(u)}`, '']),
+    ...(rest.length ? ['Also today', '', ...rest.flatMap(u => [u.title, link(u), ''])] : []),
     `Find your own ballot: ${SITE_URL}/`, '', 'You asked for this on whosonmyballot.ng. It\'s put together and sent automatically each evening.',
     'Stop these emails: {{{RESEND_UNSUBSCRIBE_URL}}}', 'Not affiliated with INEC.',
   ].join('\n')

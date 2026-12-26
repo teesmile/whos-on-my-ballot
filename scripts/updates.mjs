@@ -7,7 +7,8 @@
 //                                                            "means"?, "sources": [{ "name", "url" }], "links"?: [{ "text", "href" }] }
 //   node scripts/updates.mjs fix <address> new.json --publish    changes the fields given, and the page says when it was put right
 //   node scripts/updates.mjs drop <address> --why "not confirmed" --publish
-//   node scripts/updates.mjs email --subject "..." --intro "..." --publish    this evening's email, in its own words
+//   node scripts/updates.mjs email --subject "..." --intro "..." --top "<address>, <address>" --publish
+//                                                            this evening's email: its own words, and which updates come first
 //   node scripts/updates.mjs pages "peter obi"               this site's pages about a name, a state or a race, to link to
 //
 // Without --publish it only checks. --dir <folder> practises on files in a folder (serve them with UPDATES_DIR=<folder> pnpm
@@ -17,7 +18,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { dayOf, dayText, newestFirst, problemsOf, timeText } from '../src/lib/updates.ts'
+import { dayOf, dayText, newestFirst, problemsOf, timeText, todays } from '../src/lib/updates.ts'
 import { onSite, readTime, SITE, Stop, stop, withFiles } from './branch.mjs'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -146,16 +147,21 @@ function drop(slug, opt, now) {
 }
 
 function email(opt, now) {
-  const words = { date: dayOf(now), ...opt.subject ? { subject: opt.subject.trim() } : {}, ...opt.intro ? { intro: opt.intro.trim() } : {} }
+  const top = [...new Set((opt.top ?? '').split(',').map(s => s.trim().replace(/^.*\/updates\/|\/$/g, '')).filter(Boolean))]
+  const words = { date: dayOf(now), ...opt.subject ? { subject: curly(opt.subject) } : {}, ...opt.intro ? { intro: curly(opt.intro) } : {}, ...top.length ? { top } : {} }
   const all = `${words.subject ?? ''}\n${words.intro ?? ''}`
   const wrong = [
     ...words.subject && words.subject.length > 90 ? ['The subject is longer than 90 letters'] : [],
     ...words.intro && words.intro.split(/\s+/).length > 60 ? ['The opening is longer than 60 words'] : [],
     .../[\u2013\u2014]/.test(all) ? ['Plain hyphens only, no long dashes'] : [],
-    ...!words.subject && !words.intro ? ['Give a --subject, an --intro or both'] : [],
+    ...top.length > 5 ? ['Five updates at most come first'] : [],
+    ...!words.subject && !words.intro && !top.length ? ['Give a --subject, an --intro, the --top updates or all of them'] : [],
   ]
   if (wrong.length) stop('Not kept.', ...wrong.map(w => `- ${w}.`))
   return withFiles(BRANCH, opt, (tree) => {
+    const today = new Set(todays(read(tree), words.date).map(u => u.slug))
+    const missing = top.filter(slug => !today.has(slug))
+    if (missing.length) stop('Not kept.', ...missing.map(slug => `- No update of today has the address ${slug}.`))
     fs.writeFileSync(path.join(tree, 'email.json'), `${JSON.stringify(words, null, 1)}\n`)
     return { message: `Evening email for ${words.date}`, say: [`The email for ${dayText(words.date)} is ready${opt.publish ? '' : ' to be kept'}.`] }
   })
@@ -169,7 +175,7 @@ const show = (n, opt) => withFiles(BRANCH, { ...opt, publish: false }, (tree) =>
 export async function main(argv, now = new Date()) {
   const { values: opt, positionals: [command, ...rest] } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { why: { type: 'string' }, subject: { type: 'string' }, intro: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, again: { type: 'boolean' } },
+    options: { why: { type: 'string' }, subject: { type: 'string' }, intro: { type: 'string' }, top: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, again: { type: 'boolean' } },
   })
   if (opt.dir && opt.publish) stop('--dir practises and --publish puts it online: one or the other')
   if (opt.now && !opt.dir) stop('--now is for practice, with --dir')

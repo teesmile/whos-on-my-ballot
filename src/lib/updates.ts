@@ -32,8 +32,9 @@ export interface Update {
 
 export interface Updates { updated: string, list: Update[] }
 
-/** The words of one evening's email that aren't in the updates themselves. Without them the email writes its own. */
-export interface Evening { date: string, subject?: string, intro?: string }
+/** The words of one evening's email that aren't in the updates themselves, and the updates that come first in it, by address.
+ *  Without them the email writes its own and goes by time. */
+export interface Evening { date: string, subject?: string, intro?: string, top?: string[] }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -67,6 +68,7 @@ const FORECAST = /\b(?:front[- ]?runners?|likely to win|(?:set|poised|sure|certa
  *  polling day (Electoral Act 2026, section 100). In Nigerian time. */
 const QUIET = [['2027-01-15T00:00:00+01:00', '2027-01-17T00:00:00+01:00'], ['2027-02-05T00:00:00+01:00', '2027-02-07T00:00:00+01:00']]
 const QUIET_TOPICS: Topic[] = ['Campaign', 'Parties']
+const inQuiet = (u: Update, at: number) => QUIET_TOPICS.includes(u.topic) && QUIET.some(([from, to]) => at >= new Date(from).getTime() && at < new Date(to).getTime())
 
 /** An update is read days later too, and in the evening's email. */
 const LOOSE = /\b(?:today|yesterday|tomorrow|tonight|this (?:morning|afternoon|evening)|last night)\b/i
@@ -107,7 +109,7 @@ export function problemsOf(u: Update, others: Update[], now: Date): string[] {
   const at = new Date(u.at).getTime()
   if (Number.isNaN(at)) out.push('The time is not a time')
   else if (at > now.getTime() + 5 * 60_000) out.push('The time is still to come')
-  else if (QUIET_TOPICS.includes(u.topic) && QUIET.some(([from, to]) => at >= new Date(from).getTime() && at < new Date(to).getTime())) out.push(`Nothing on ${u.topic} from a day before the polls until the end of polling day (Electoral Act 2026, section 100)`)
+  else if (inQuiet(u, at)) out.push(`Nothing on ${u.topic} from a day before the polls until the end of polling day (Electoral Act 2026, section 100)`)
   const sources = u.sources ?? []
   const good = sources.filter((s) => {
     if (s.name?.trim() && /^https:\/\/[^\s"<>]+$/.test(s.url ?? '')) return true
@@ -146,3 +148,12 @@ export const fromText = (u: Update) => `From ${join([...new Set(u.sources.map(s 
 export const daysTo = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 
 export const newestFirst = (list: Update[]) => [...list].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+
+/** One evening's updates: everything since 8 PM the evening before, the newest first and news about the site itself last. An
+ *  email that goes out in the quiet days leaves the campaign news of the evening before out. */
+export function todays(data: Updates, date: string): Update[] {
+  const until = new Date(`${date}T20:00:00+01:00`).getTime()
+  const from = until - 86_400_000
+  const list = newestFirst(data.list).filter(u => new Date(u.at).getTime() > from && new Date(u.at).getTime() <= until && !inQuiet(u, until))
+  return [...list.filter(u => u.topic !== 'This site'), ...list.filter(u => u.topic === 'This site')]
+}
