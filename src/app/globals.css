@@ -586,6 +586,7 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 .photo-send { width: 100%; }
 button:disabled { background: var(--panel); border-color: var(--line); color: var(--muted); cursor: default; }
 .photo-done h2:focus { outline: none; }
+.photo-done .btn { margin: 0; } /* the pair is the same size: a link in a paragraph has a margin that a button does not */
 
 /* Updates (owner, 15 Nov 2026): a dated list, one page per entry, and a home-page card with the latest two. */
 .updates { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.5rem; }

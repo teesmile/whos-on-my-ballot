@@ -66,6 +66,12 @@ test('from the address alone: choose the state, type part of the name, tap it, s
   await page.getByRole('button', { name: 'Send the photo' }).click()
   await expect(page.getByRole('heading', { name: 'We’ve got it. Thank you.' })).toBeVisible()
   expect(got[0]).toMatchObject({ id: 'feb-2027-sha-kano-gwale-ndc', link: 'https://example.org/news', email: 'sender@example.org' })
+  // the two buttons that follow are the same size, stacked on a phone and side by side on a wide screen
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const [again, back] = await Promise.all([page.getByRole('button', { name: 'Send another photo' }), page.getByRole('link', { name: 'Back to their page' })].map(async x => (await x.boundingBox())!))
+    expect([back.width, back.height], String(width)).toEqual([again.width, again.height])
+  }
   // and again, from an empty form
   await page.getByRole('button', { name: 'Send another photo' }).click()
   await expect(page.getByLabel('State', { exact: true })).toBeFocused()
