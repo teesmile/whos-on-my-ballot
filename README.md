@@ -1,5 +1,3 @@
-# Results
+# Not in use
 
-The figures shown on https://whosonmyballot.ng/results/ while the 2027 votes are counted, one file for each race.
-
-Each change is a commit that names the place, the station or page the figures came from, and the time. Anyone can see what was shown and when.
+A trial of the form "Put a result up", with made-up numbers. The site never reads this branch, and it can be deleted.
