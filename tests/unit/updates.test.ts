@@ -9,8 +9,9 @@ import { forgetSegment } from '../../src/lib/resend'
 import { makeToken, plainAddress, readToken, subscribe } from '../../src/lib/subscribe'
 import { dayText, daysTo, isNewsroom, isOfficial, problemsOf, timeText, type Update, type Updates } from '../../src/lib/updates'
 import { updatesFile, updatesPage } from '../../src/lib/updates-feed'
-import { feedXml, fill, latestJson, listPage, MARK, onePage, sitemapXml } from '../../src/lib/updates-html'
+import { feedXml, fill, latestJson, listPage, MARK, onePage, picturePath, sitemapXml } from '../../src/lib/updates-html'
 import { eveningMail, sendEvening, todays, toGo } from '../../src/lib/updates-mail'
+import { updatePicture } from '../../src/lib/updates-picture'
 
 // Every update here is made up, and says so.
 const DATA = JSON.parse(fs.readFileSync('tests/fixtures/updates/updates.json', 'utf8')) as Updates
@@ -167,6 +168,33 @@ describe('the Updates pages', () => {
     const list = listPage(DATA, NOW)!.rest
     const shape = (h: string) => h.replace(/>[^<]+</g, '><').replace(/href="[^"]*"|datetime="[^"]*"|\bd="[^"]*"/g, '')
     expect(new Set([...list.matchAll(/<li class="up-card">[\s\S]*?<\/li>/g)].map(m => shape(m[0]))).size).toBe(1)
+  })
+})
+
+describe('the picture beside a shared update', () => {
+  const picture = (slug: string, files: Record<string, unknown> = { 'updates.json': DATA }) => {
+    updatesFile.forget()
+    return updatePicture(new Request(`https://x/api/updates-picture?slug=${slug}`), github(files))
+  }
+  it('is a 1200 by 630 PNG of the headline, the same for every topic, and the site\'s own card for an update that isn\'t there', async () => {
+    const r = await picture('a-made-up-update-about-voting')
+    const png = Buffer.from(await r.arrayBuffer())
+    expect([r.status, r.headers.get('content-type'), png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([200, 'image/png', 1200, 630])
+    const none = await picture('nobody-wrote-this')
+    expect([none.status, none.headers.get('location')]).toEqual([302, '/cards/site.png'])
+  })
+  it('is what the page names, at an address that changes when the headline is put right', async () => {
+    const head = `${frame}<meta property="og:image" content="https://whosonmyballot.ng/cards/site.png"/><meta property="og:image:alt" content="The site"/><meta name="twitter:image" content="https://whosonmyballot.ng/cards/site.png"/><meta name="twitter:image:alt" content="The site"/>`
+    const page = fill(head, onePage(DATA, 'a-made-up-update-about-a-court')!)
+    const [, address] = /property="og:image" content="([^"]+)"/.exec(page)!
+    expect(address).toMatch(/^https:\/\/whosonmyballot\.ng\/updates\/a-made-up-update-about-a-court\/picture\.png\?v=[0-9a-z]+$/)
+    expect(page).toContain(`name="twitter:image" content="${address}"`)
+    expect(page).toContain('property="og:image:alt" content="A made-up court sits on a made-up Saturday &amp; adjourns &lt;again&gt;"')
+    expect(page).not.toContain('content="The site"')
+    expect(page).not.toContain('/cards/site.png')
+    const u = DATA.list[0]
+    expect(picturePath({ ...u, title: `${u.title} again` })).not.toBe(picturePath(u))
+    expect(fill(head, listPage(DATA, NOW)!)).toContain('/cards/site.png')
   })
 })
 
@@ -335,8 +363,8 @@ describe('the tool that puts updates up (scripts/updates.mjs), on a folder', () 
 it('every address the functions answer is in vercel.json, with the evening email at 8 PM in Nigeria', () => {
   const v = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string, destination: string }[], crons: { path: string, schedule: string }[], functions: Record<string, { includeFiles: string }> }
   const to = (s: string) => v.rewrites.find(r => r.source === s)?.destination
-  expect([to('/updates/'), to('/updates/feed.xml'), to('/updates/sitemap.xml'), to('/updates/:slug/'), to('/api/updates/latest/'), to('/api/subscribe/'), to('/api/updates-email/')])
-    .toEqual(['/api/updates?page=list', '/api/updates?page=feed', '/api/updates?page=sitemap', '/api/updates?page=:slug', '/api/updates?page=latest', '/api/subscribe', '/api/updates-email'])
+  expect([to('/updates/'), to('/updates/feed.xml'), to('/updates/sitemap.xml'), to('/updates/:slug/picture.png'), to('/updates/:slug/'), to('/api/updates/latest/'), to('/api/subscribe/'), to('/api/updates-email/')])
+    .toEqual(['/api/updates?page=list', '/api/updates?page=feed', '/api/updates?page=sitemap', '/api/updates-picture?slug=:slug', '/api/updates?page=:slug', '/api/updates?page=latest', '/api/subscribe', '/api/updates-email'])
   expect(v.crons).toEqual([{ path: '/api/updates-email/', schedule: '0 19 * * *' }])
-  expect(v.functions['api/updates.ts'].includeFiles).toBe('frames/**')
+  expect([v.functions['api/updates.ts'].includeFiles, v.functions['api/updates-picture.ts'].includeFiles]).toEqual(['frames/**', 'src/assets/fonts/*.ttf'])
 })

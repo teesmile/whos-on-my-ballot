@@ -16,8 +16,9 @@ const headers = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers.find(
 
 // The function behind /updates/ runs here as it does on Vercel, on files in a folder in place of the branch on GitHub.
 const UPDATES = process.env.UPDATES_DIR ?? 'tests/fixtures/updates'
-const made = await build({ entryPoints: ['src/lib/updates-feed.ts'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error' })
-const { updatesPage } = await import(`data:text/javascript;base64,${Buffer.from(made.outputFiles[0].contents).toString('base64')}`)
+const made = await build({ entryPoints: ['src/lib/updates-feed.ts', 'src/lib/updates-picture.ts'], outdir: 'node_modules/.cache/serve-out', bundle: true, format: 'esm', platform: 'node', outExtension: { '.js': '.mjs' }, external: ['next/*'], write: false, logLevel: 'error' })
+for (const f of made.outputFiles) { fs.mkdirSync(path.dirname(f.path), { recursive: true }); fs.writeFileSync(f.path, f.contents) }
+const [{ updatesPage }, { updatePicture }] = await Promise.all(made.outputFiles.map(f => import(f.path)))
 const COMMIT = '0'.repeat(40)
 const github = async (u) => {
   if (String(u).includes('info/refs')) return new Response(`${COMMIT} refs/heads/updates\n`)
@@ -28,6 +29,11 @@ const REWRITES = [[/^\/api\/updates\/latest\/$/, () => 'latest'], [/^\/updates\/
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
+  if (/^\/updates\/[^/]+\/picture\.png$/.test(url.pathname)) {
+    const r = await updatePicture(new Request(url), github)
+    res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()))
+    return
+  }
   const update = REWRITES.map(([re, to]) => { const m = re.exec(url.pathname); return m && to(m) }).find(Boolean)
   if (update) {
     const r = await updatesPage(new Request(`http://x/api/updates?page=${update}`), fs.readFileSync('frames/updates.html', 'utf8'), github)

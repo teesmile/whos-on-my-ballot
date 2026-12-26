@@ -8,7 +8,7 @@ const config = [
       '@next/next/no-html-link-for-pages': 'off',
     },
   },
-  { ignores: ['out/**', '.next/**', 'pipeline/**', 'data/**', 'next-env.d.ts', 'test-results/**', 'shots/**'] },
+  { ignores: ['out/**', '.next/**', 'pipeline/**', 'data/**', 'next-env.d.ts', 'test-results/**', 'shots/**', '**/*.d.mts'] },
 ]
 
 export default config

@@ -1,0 +1,3 @@
+/** Nigeria's mainland border as one line, 89 points on a 200-unit grid (Natural Earth, public domain): the home page's faint
+ *  mark (components/NigeriaMark.tsx) and the updates' share pictures (updates-picture.ts) draw the same one. */
+export const OUTLINE = 'M183 3l8 10l2 12l5 2l2 2l-1 11l-10 5l-5 6l-4 12l-3 2l-1 8l-4 2l-4 12l-5 2l-7 18l-4 5l2 3l-5 3l-1 4l-2 2l-5 2l-2 -5l-6 -6l-4 4l-3 -1l-1 -1l-6 4l-2 3l-10 9l-5 14l-4 8l-2 0l-3 -3l1 6l-11 1l-2 -3l-1 2l-3 0l-2 1l-4 2l-1 0l-4 1l-1 0l-5 0l-2 1l-9 -7l-4 -8l2 0l-2 -2l0 -2l-3 -3l4 -1l-2 -2l-3 2l-5 -7l-7 -5l-16 -1l-1 -2l-1 2l-11 0l1 -45l5 -1l5 -12l4 -3l0 -6l3 -2l1 -3l-2 -8l-4 -5l3 -6l0 -13l7 -7l1 -9l5 -3l14 -2l4 -2l14 4l10 11l15 -6l5 1l11 6l14 2l7 -7l7 -2l16 0l12 4l6 0l7 -6l7 -4z'

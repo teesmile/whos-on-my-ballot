@@ -7,6 +7,9 @@
   "functions": {
     "api/updates.ts": {
       "includeFiles": "frames/**"
+    },
+    "api/updates-picture.ts": {
+      "includeFiles": "src/assets/fonts/*.ttf"
     }
   },
   "crons": [
@@ -51,6 +54,10 @@
     {
       "source": "/updates/sitemap.xml",
       "destination": "/api/updates?page=sitemap"
+    },
+    {
+      "source": "/updates/:slug/picture.png",
+      "destination": "/api/updates-picture?slug=:slug"
     },
     {
       "source": "/updates/:slug/",

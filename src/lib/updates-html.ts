@@ -9,6 +9,9 @@ import { dayOf, dayText, fromText, newestFirst, timeText, type Topic, type Updat
 export const PER_PAGE = 30
 export const FEED_PATH = '/updates/feed.xml'
 export const updatePath = (slug: string) => `/updates/${slug}/`
+/** The picture apps show beside a shared link (updates-picture.ts). A corrected headline gets a new address, because apps keep
+ *  a copy of what they fetched for days. */
+export const picturePath = (u: Update) => `/updates/${u.slug}/picture.png?v=${[...`${u.topic}${u.title}`].reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 7).toString(36)}`
 
 /** The marks in the frame. Plain words, so they come through the build untouched. */
 export const MARK = { title: 'zz-title-zz', description: 'zz-description-zz', path: '/updates/zz-path-zz/', graph: '"zz-graph-zz"', top: 'zz-top-zz', rest: 'zz-rest-zz' }
@@ -16,7 +19,7 @@ export const MARK = { title: 'zz-title-zz', description: 'zz-description-zz', pa
 export const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** One small drawing for each topic, the same size and colour for all of them. */
-const DRAWN: Record<Topic, string> = {
+export const DRAWN: Record<Topic, string> = {
   'Voting': 'M4 11h16v9H4zM8 11V4h8v7M10.5 7.5h3M9 15.5h6',
   'Candidates': 'M12 11.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5zM4.5 20c.4-3.6 3.6-5.5 7.500-5.500s7.100 1.900 7.500 5.500',
   'Campaign': 'M4 9.500v5h3.500l7.500 4v-13l-7.500 4zM18 9.500a3.600 3.600 0 0 1 0 5M8 14.500l1.200 5h2.300',
@@ -59,7 +62,7 @@ const share = (u: Update) => {
     + '</span></div>'
 }
 
-export interface Filled { title: string, description: string, path: string, graph: object, top: string, rest: string, kind: 'list' | 'one' | 'none', at?: string }
+export interface Filled { title: string, description: string, path: string, graph: object, top: string, rest: string, kind: 'list' | 'one' | 'none', at?: string, picture?: string }
 
 const ORG = { '@id': `${SITE_URL}/#organization` }
 function graph(path: string, name: string, crumbs: [string, string][], more: object[] = []): object {
@@ -106,10 +109,10 @@ export function onePage(data: Updates, slug: string): Filled | null {
   const others = list.filter(x => x !== u).slice(0, 4)
   const links = u.links ?? []
   return {
-    kind: 'one', title: u.title, description, path, at: u.at,
+    kind: 'one', title: u.title, description, path, at: u.at, picture: picturePath(u),
     graph: graph(path, u.title, [['Home', '/'], ['Updates', '/updates/'], [u.title, path]], [{
       '@type': 'NewsArticle', '@id': `${SITE_URL}${path}#article`, 'headline': u.title, 'datePublished': u.at, 'dateModified': u.changed ?? u.at,
-      'mainEntityOfPage': { '@id': `${SITE_URL}${path}#webpage` }, 'author': ORG, 'publisher': ORG, 'image': `${SITE_URL}/cards/site.png`,
+      'mainEntityOfPage': { '@id': `${SITE_URL}${path}#webpage` }, 'author': ORG, 'publisher': ORG, 'image': `${SITE_URL}${picturePath(u)}`,
       'isAccessibleForFree': true, 'inLanguage': 'en-NG', 'citation': u.sources.map(s => s.url),
     }]),
     top: `<nav aria-label="Breadcrumb" class="crumbs"><a href="/updates/">All updates</a></nav><article class="update"><div class="up-head">${icon(u.topic)}<p class="up-meta"><span class="up-topic">${esc(u.topic)}</span>${time(u.at, `${timeText(u.at)}, ${dayText(dayOf(u.at))}`)}</p></div>`
@@ -133,6 +136,10 @@ export function fill(frame: string, f: Filled): string {
     .replaceAll(MARK.title, () => esc(f.title)).replaceAll(MARK.description, () => esc(f.description)).replaceAll(MARK.path, () => f.path)
     .replace(MARK.graph, () => JSON.stringify(f.graph).replace(/</g, '\\u003c')).replace(MARK.top, () => f.top).replace(MARK.rest, () => f.rest)
   if (f.kind === 'one') html = html.replace('<meta property="og:type" content="website"/>', () => `<meta property="og:type" content="article"/><meta property="article:published_time" content="${f.at}"/>`)
+  if (f.picture) {
+    html = html.replaceAll(`content="${SITE_URL}/cards/site.png"`, () => `content="${SITE_URL}${esc(f.picture!)}"`)
+      .replace(/(<meta (?:property="og|name="twitter):image:alt" content=")[^"]*"/g, (_, start: string) => `${start}${esc(f.title)}"`)
+  }
   if (f.kind === 'none') html = html.replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex"/>')
   if (f.kind !== 'list') html = html.replace('<a href="/updates/" class="site-nav" aria-current="page">', '<a href="/updates/" class="site-nav" aria-current="true">')
   return html

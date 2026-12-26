@@ -32,6 +32,15 @@ test('the list has the newest first, by day; a card opens its page wherever it i
   await expect(page.getByRole('link', { name: 'Newer updates' })).toBeVisible()
 })
 
+test('a shared update brings its own picture, with its headline on it', async ({ page }) => {
+  await page.goto(ONE)
+  const picture = await page.locator('meta[property="og:image"]').getAttribute('content')
+  expect(picture).toMatch(/^https:\/\/whosonmyballot\.ng\/updates\/a-made-up-update-about-voting\/picture\.png\?v=/)
+  const r = await page.request.get(new URL(picture!).pathname)
+  expect([r.status(), r.headers()['content-type']]).toEqual([200, 'image/png'])
+  expect((await r.body()).byteLength).toBeGreaterThan(20_000)
+})
+
 test('an address with nothing at it says so, and is a 404', async ({ page }) => {
   const r = await page.goto('/updates/nobody-wrote-this/')
   expect(r!.status()).toBe(404)
