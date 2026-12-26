@@ -15,12 +15,16 @@ on:
         type: choice
         options: [President, Governor]
       state:
-        description: State
+        description: State (All of Nigeria is for the final figures INEC reads out for President)
         type: choice
-        options: [Abia, Adamawa, Akwa Ibom, Anambra, Bauchi, Bayelsa, Benue, Borno, Cross River, Delta, Ebonyi, Edo, Ekiti, Enugu, FCT, Gombe, Imo, Jigawa, Kaduna, Kano, Katsina, Kebbi, Kogi, Kwara, Lagos, Nasarawa, Niger, Ogun, Ondo, Osun, Oyo, Plateau, Rivers, Sokoto, Taraba, Yobe, Zamfara]
+        options: [Abia, Adamawa, Akwa Ibom, Anambra, Bauchi, Bayelsa, Benue, Borno, Cross River, Delta, Ebonyi, Edo, Ekiti, Enugu, FCT, Gombe, Imo, Jigawa, Kaduna, Kano, Katsina, Kebbi, Kogi, Kwara, Lagos, Nasarawa, Niger, Ogun, Ondo, Osun, Oyo, Plateau, Rivers, Sokoto, Taraba, Yobe, Zamfara, All of Nigeria]
       figures:
         description: "Every party and its votes, then the total: AA 1,234 AAC 1,230 (and so on) total valid 9,999. For a winner, only the party's letters"
         type: string
+      announced:
+        description: An INEC officer announced these figures. They are not a party's, an agent's, an observer group's or a station's own count
+        type: boolean
+        default: false
       station:
         description: Station or page it is from
         type: string
@@ -65,6 +69,7 @@ jobs:
           RACE: ${{ inputs.race }}
           STATE: ${{ inputs.state }}
           FIGURES: ${{ inputs.figures }}
+          ANNOUNCED: ${{ inputs.announced }}
           STATION: ${{ inputs.station }}
           TIME: ${{ inputs.time }}
           LINK: ${{ inputs.link }}
@@ -77,6 +82,7 @@ jobs:
             "Take figures down") args=(drop "${RACE,,}" "$STATE") ;;
             *) args=(winner "${RACE,,}"); if [ "$RACE" = Governor ]; then args+=("$STATE"); fi; args+=("$FIGURES"); STATION="${STATION:-INEC}" ;;
           esac
+          if [ "$ANNOUNCED" = true ]; then args+=(--by-inec); fi
           if [ -n "$STATION" ]; then args+=("--from=$STATION"); fi
           if [ -n "$TIME" ]; then args+=("--at=$TIME"); fi
           if [ -n "$LINK" ]; then args+=("--link=$LINK"); fi

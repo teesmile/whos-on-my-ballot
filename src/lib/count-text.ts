@@ -36,7 +36,7 @@ export function boardText(rc: RaceCount, of: string, place?: string): BoardText 
   return {
     title: rc.winner ? 'Declared' : 'Counting',
     when: rc.winner ? `By INEC at ${when(rc.winner.at)}` : `Updated ${when(rc.updated)}`,
-    ...(all.length ? { big: String(all.length), small: `of ${of} in` } : { big: 'All in', small: 'the whole state at once' }),
+    ...(all.length ? { big: String(all.length), small: `of ${of} in` } : { big: 'All in', small: `the whole ${of.endsWith('LGAs') ? 'state' : 'country'} at once` }),
     chips: rc.winner ? chips : [...chips, 'INEC hasn’t declared a winner yet'],
   }
 }
@@ -59,6 +59,15 @@ export function placeText(rc: RaceCount, whole: string, name?: string, place?: s
   return { where: name ?? (part ? `${whole} so far` : whole), votes: `${num(valid)} votes counted` }
 }
 
+/**
+ * Under that heading: whose figures these are, and that they aren't the result until INEC says so. Only what an INEC officer
+ * has announced goes up (scripts/count.mjs asks), and what is added up from those announcements is called that.
+ */
+export function noteText(rc: RaceCount, unit: [string, string], place?: string): string {
+  const from = place || rc.whole ? 'As INEC’s officer announced it.' : `Added up from the ${unit[1]}, as INEC’s officers announced them.`
+  return rc.winner ? from : `${from} Not final until INEC declares the result.`
+}
+
 /** Under a candidate's bar in the whole race: in how many places they have a quarter of the votes. '' where it can't be said. */
 export const quarterText = (rc: RaceCount, quarters: number, unit: [string, string], place?: string): [string, string] | null =>
   place || !Object.keys(rc.places).length ? null : ['A quarter of the votes in ', `${quarters} ${unit[quarters === 1 ? 0 : 1]}`]
@@ -69,7 +78,7 @@ const DAY = { president: '16 January 2027', governor: '6 February 2027' }
 /** The line under the Results heading, for both elections at once. */
 export function leadText(president: Stage, governor: Stage): string {
   if (president === 'before' && governor === 'before') return `Results for President will appear here from ${DAY.president}, and for Governor from ${DAY.governor}.`
-  const first = { before: `Results for President will appear here from ${DAY.president}.`, counting: 'The count for President, state by state, as the results come in.', declared: 'The result for President, as INEC declared it.' }[president]
+  const first = { before: `Results for President will appear here from ${DAY.president}.`, counting: 'The count for President, state by state, as INEC’s officers announce it.', declared: 'The result for President, as INEC declared it.' }[president]
   const second = { before: `Results for Governor will appear here from ${DAY.governor}.`, counting: 'The count for Governor is on in the states that voted.', declared: 'Every governorship result is in, as INEC declared it.' }[governor]
   return `${first} ${second}`
 }

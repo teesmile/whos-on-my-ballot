@@ -1,5 +1,5 @@
 import { type RaceCount, standing } from '@/lib/count'
-import { DECLARED, num, percent, placeText, quarterText, when } from '@/lib/count-text'
+import { DECLARED, noteText, num, percent, placeText, quarterText, when } from '@/lib/count-text'
 import { type Race, sheetFor } from '@/lib/data'
 import { NO_CANDIDATE } from '@/lib/share'
 import { candidatePath } from '@/lib/site'
@@ -28,6 +28,7 @@ export function Count({ id, r, whole, places, unit, rc }: { id: string, r: Race,
         <h2 id={`${id}-count`} data-where>{text?.where ?? whole}</h2>
         <p data-total>{text?.votes}</p>
       </div>
+      <p className="lv-note" data-note>{rc && noteText(rc, unit)}</p>
       <ul className="lv">
         {rows.map((c) => {
           const x = at.get(c.party)
@@ -68,6 +69,7 @@ export function Count({ id, r, whole, places, unit, rc }: { id: string, r: Race,
             )
           })}
         </ul>
+        <p className="go"><a className="btn btn-secondary btn-small" href="/about/#results">How results are shown</a></p>
       </details>
     </section>
   )

@@ -3,7 +3,7 @@
  * place's figures come from. Everything is written as text, and a link only when it is a plain https address.
  */
 import { type RaceCount, standing, validVotes } from '../lib/count'
-import { DECLARED, num, percent, placeText, quarterText, when } from '../lib/count-text'
+import { DECLARED, noteText, num, percent, placeText, quarterText, when } from '../lib/count-text'
 
 const text = (root: Element, part: string, words: string) => { root.querySelector(`[data-${part}]`)!.textContent = words }
 
@@ -14,6 +14,7 @@ export function fillCount(section: HTMLElement, rc: RaceCount, place?: { code: s
   const head = placeText(rc, whole, place?.name, place?.code, froms.length)
   text(section, 'where', head.where)
   text(section, 'total', head.votes)
+  text(section, 'note', noteText(rc, unit, place?.code))
 
   const list = section.querySelector<HTMLElement>('.lv')!
   const cards = new Map([...list.children].map(li => [(li as HTMLElement).dataset.party!, li as HTMLElement]))

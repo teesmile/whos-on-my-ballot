@@ -83,6 +83,22 @@ export default function About() {
       </p>
       {states.map(([key, st]) => <StateGroupCite key={key} st={st} />)}
 
+      <h2 id="results">How results are shown</h2>
+      <p>
+        Once voting ends, the Results pages carry the votes as INEC’s officers announce them: state by state for President, and for
+        Governor by local government area or for the whole state at once. No other count is used, whether it’s a party’s, an agent’s, an
+        observer group’s or a television station’s own.
+      </p>
+      <p>
+        Each result is checked against the total read out with it, and shown with the time and the station or page that carried the
+        announcement. Candidates are listed by the votes announced so far, every one with the same space and the same colour.
+      </p>
+      <p>
+        The votes for all of Nigeria, or for a state still coming in one LGA at a time, are added up here from those announcements. They
+        aren’t the final result: INEC alone declares a winner, and the page says when it has. If INEC changes a figure, or one was copied
+        wrongly, the page is put right.
+      </p>
+
       <h2>What this site never does</h2>
       <p>
         {'No rankings, predictions, polls, endorsements or opinions. Photos only from the sources described below. '}

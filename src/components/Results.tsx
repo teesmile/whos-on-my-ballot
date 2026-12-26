@@ -185,6 +185,6 @@ export function WinnerRule({ id, where, section }: { id: string, where: string, 
   )
 }
 
-export const countStarts = (r: Pick<Race, 'election'>) => `Results will appear here from ${ELECTION_DAY[r.election]}.`
+export const countStarts = (r: Pick<Race, 'election'>) => `Results will appear here from ${ELECTION_DAY[r.election]}, as INEC’s officers announce them.`
 /** The promise on every results page: no figure without these (owner, 11 Nov 2026). */
 export const EVERY_FIGURE = 'Every figure will show its source, its time and whether INEC has declared it.'

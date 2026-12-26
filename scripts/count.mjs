@@ -3,11 +3,17 @@
 // pages have it within a minute. A set of figures that doesn't add up, or misses a party, is refused with the reason.
 //
 //   node scripts/count.mjs parties president                      the parties a set of figures needs
-//   node scripts/count.mjs put president Kano "APC 1,234 ADC 1,230 ... total valid 9,999" --from "Channels TV" --at 21:42
-//   node scripts/count.mjs put governor Kano "..." --from ...      the whole state at once; --lga Nassarawa for one LGA
+//   node scripts/count.mjs put president Kano "APC 1,234 ADC 1,230 ... total valid 9,999" --from "Channels TV" --at 21:42 --by-inec
+//   node scripts/count.mjs put president Nigeria "..." ...         the final figures INEC reads out for the whole country
+//   node scripts/count.mjs put governor Kano "..." ...             the whole state at once; --lga Nassarawa for one LGA
 //   node scripts/count.mjs drop president Kano --why "wrong state"
 //   node scripts/count.mjs winner president APC --from INEC --at "2027-01-20 04:10"
 //   node scripts/count.mjs show president
+//
+// --by-inec says that an INEC officer announced the figures, and nothing goes up without it: not a party's, an agent's or an
+// observer group's count, and not a station's own. Publishing a result that is known to be false, or that differs from the
+// signed certificate of return, is an offence (Electoral Act 2026, section 124(4)); INEC asks that no private count be
+// published and the pages say that a figure isn't final until INEC declares the result.
 //
 // Nothing is kept without --publish, which commits, pushes and waits until the site has it. --dir <folder> practises instead,
 // on files in a folder (serve them with RESULTS_DIR=<folder> pnpm start), with --now to pretend it is another moment. --link
@@ -57,6 +63,9 @@ function findRace(office, state) {
     key: office === 'president' ? 'president' : `governor/${slug(state.name)}`,
     title: office === 'president' ? 'President' : `Governor of ${placeName(state.name)}`,
     closed: new Date(`${o.date}T${hours.close}:00+01:00`),
+    /** How many places make up the whole, and what one is called. */
+    of: office === 'president' ? data('geo/states.json').length : data(`geo/${state.code}.json`).lgas.length,
+    unit: office === 'president' ? 'states' : 'LGAs',
     order: byBallot.map(c => c.party),
     names: Object.fromEntries(byBallot.filter(c => c.party_name).map(c => [c.party_name, c.party])),
     on: { parties: byBallot.filter(c => c.candidate.name).map(c => c.party), unnamed: byBallot.filter(c => !c.candidate.name).map(c => c.party) },
@@ -156,19 +165,34 @@ function save(tree, race, rc, now) {
 
 // ---------------------------------------------------------------- the commands
 
-function put(office, stateName, text, opt, now) {
+/** What a set of figures is for: one state or LGA, by its code, or a whole race, without one. */
+function findTarget(office, stateName, opt) {
+  if (office === 'president' && /^(?:all of )?nigeria$/i.test(stateName ?? '')) return { race: findRace(office), where: 'all of Nigeria', skip: ['Nigeria'] }
   const state = findState(stateName ?? stop('Which state?'))
   const race = findRace(office, state)
+  if (office === 'president') return { race, code: state.code, where: placeName(state.name), skip: [state.name] }
   const lga = opt.lga && findLga(state, opt.lga)
-  const code = office === 'president' ? state.code : lga?.code
-  const where = lga ? `${placeName(lga.name)} LGA` : office === 'president' ? placeName(state.name) : 'the whole state'
-  const read = readFigures(text, race.order, race.names, [state.name, ...lga ? [lga.name, 'LGA'] : []])
+  return lga ? { race, code: lga.code, where: `${placeName(lga.name)} LGA`, skip: [state.name, lga.name, 'LGA'] } : { race, where: 'the whole state', skip: [state.name] }
+}
+
+/** Once every place is in and INEC has announced the whole race too: whether the two agree, party by party. */
+function compare(rc, race) {
+  if (!rc.whole || Object.keys(rc.places).length < race.of) return []
+  const sum = Object.fromEntries(standing({ ...rc, whole: undefined }).rows.map(r => [r.party, r.votes]))
+  const off = race.order.filter(p => (sum[p] ?? 0) !== (rc.whole.votes[p] ?? 0)).map(p => `${p} ${n(sum[p] ?? 0)} against ${n(rc.whole.votes[p] ?? 0)}`)
+  return [off.length ? `The ${race.of} ${race.unit} on the site add up to something else than INEC's figures for the whole: ${off.join(', ')}. The page shows INEC's.` : `The ${race.of} ${race.unit} on the site add up to the same.`]
+}
+
+function put(office, stateName, text, opt, now) {
+  const { race, code, where, skip } = findTarget(office, stateName, opt)
+  const read = readFigures(text, race.order, race.names, skip)
   const f = { votes: read.votes }
   for (const k of ['rejected', 'accredited', 'registered']) if (read[k] !== undefined) f[k] = read[k]
   f.source = (opt.from ?? '').trim()
   if (opt.link) f.link = opt.link.trim()
   f.at = readTime(opt.at, now)
   const wrong = [...read.problems, ...problems(f, read, race.on, race.closed, now, opt['as-announced'])]
+  if (!opt['by-inec']) wrong.push('Nobody has said that an INEC officer announced these figures. Tick the box for it on the form, or add --by-inec. A party\'s, an agent\'s, an observer group\'s or a station\'s own count can\'t go up')
   if (wrong.length) stop(`Not kept: ${race.title}, ${where}.`, ...wrong.map(w => `- ${w}.`))
   const sum = validVotes(f)
   const odd = read.valid !== sum ? ` (the total read out was ${n(read.valid)}, and the votes add up to ${n(sum)})` : ''
@@ -186,17 +210,14 @@ function put(office, stateName, text, opt, now) {
         `${race.title}, ${where}: ${n(sum)} valid votes for ${Object.keys(f.votes).length} parties, from ${f.source}. ${odd ? `Kept as announced${odd}.` : 'They add up.'}`,
         ...was ? [changed.length ? `It replaces the earlier figures: ${changed.join(', ')}.` : 'The votes are the same as before.'] : [],
         ...code ? [`${Object.keys(rc.places).length} in so far.`] : [],
+        ...compare(rc, race),
       ],
     }
   })
 }
 
 function drop(office, stateName, opt, now) {
-  const state = findState(stateName ?? stop('Which state?'))
-  const race = findRace(office, state)
-  const lga = opt.lga && findLga(state, opt.lga)
-  const code = office === 'president' ? state.code : lga?.code
-  const where = lga ? `${placeName(lga.name)} LGA` : office === 'president' ? placeName(state.name) : 'the whole state'
+  const { race, code, where } = findTarget(office, stateName, opt)
   return withFiles(opt, (tree) => {
     const rc = load(tree, race.key)
     if (code ? !rc.places[code] : !rc.whole) stop(`${race.title}: there are no figures for ${where}`)
@@ -220,7 +241,10 @@ function winner(office, rest, opt, now) {
     if (party === 'NONE') delete rc.winner
     else rc.winner = d
     save(tree, race, rc, now)
-    return { race, rc, message: party === 'NONE' ? `${race.title}: declaration taken down` : `${race.title}: INEC declared ${party} the winner`, say: [party === 'NONE' ? `${race.title}: no winner is shown.` : `${race.title}: shown as declared by INEC for ${party}.`] }
+    const say = party === 'NONE'
+      ? [`${race.title}: no winner is shown.`]
+      : [`${race.title}: shown as declared by INEC for ${party}.`, ...rc.whole ? [] : [`INEC's final figures for ${office === 'president' ? 'all of Nigeria' : 'the whole state'} aren't up yet. Put them up too, so the page shows exactly what was declared.`]]
+    return { race, rc, message: party === 'NONE' ? `${race.title}: declaration taken down` : `${race.title}: INEC declared ${party} the winner`, say }
   })
 }
 
@@ -256,7 +280,7 @@ async function waitForSite(key, updated) {
 export async function main(argv, now = new Date()) {
   const { values: opt, positionals } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { from: { type: 'string' }, link: { type: 'string' }, at: { type: 'string' }, lga: { type: 'string' }, why: { type: 'string' }, file: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, 'as-announced': { type: 'boolean' } },
+    options: { from: { type: 'string' }, link: { type: 'string' }, at: { type: 'string' }, lga: { type: 'string' }, why: { type: 'string' }, file: { type: 'string' }, dir: { type: 'string' }, now: { type: 'string' }, publish: { type: 'boolean' }, 'by-inec': { type: 'boolean' }, 'as-announced': { type: 'boolean' } },
   })
   const [command, office, ...rest] = positionals
   if (opt.dir && opt.publish) stop('--dir practises and --publish puts it online: one or the other')

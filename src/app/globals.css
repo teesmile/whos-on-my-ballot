@@ -537,6 +537,7 @@ main :is(p, li) > a:not(.btn, .ref, .src-link, .link-list a, .pu-list a, .result
 .lv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
 .lv-head h2 { margin: 0; }
 .lv-head p { margin: 0; color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
+.lv-note { margin: -0.35rem 0 0.9rem; color: var(--muted); font-size: 0.92rem; }
 .lv { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
 .lv > li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.95rem; align-items: center; align-content: start; border: 1px solid var(--line); border-radius: 16px; padding: 0.8rem 0.9rem 0.85rem 0.8rem; background: #fff; }
 .lv-pics { position: relative; grid-row: 1 / 3; margin: 0 0.35rem 0.25rem 0; }
